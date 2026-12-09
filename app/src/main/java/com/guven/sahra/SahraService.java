@@ -12,6 +12,12 @@ import android.provider.Browser;
 import android.speech.tts.Voice;
 import android.text.TextUtils;
 import android.content.Intent;
+import android.media.session.PlaybackState;
+import android.media.session.MediaSessionManager;
+import android.media.session.MediaController;
+import android.media.MediaMetadata;
+import android.media.AudioManager;
+import android.content.Context;
 import java.util.Map;
 import android.view.KeyEvent;
 import android.graphics.Rect;
@@ -123,7 +129,7 @@ public class SahraService extends Service {
             if (!bosta() || !Pano.acik(SahraService.this, "efektAcik") || pencere.acik()
                     || System.currentTimeMillis() - sonEfekt < aralik) return;
             String tur = Pano.havaEfekti(SahraService.this);
-            if (!tur.isEmpty()) efektOynat(tur);
+            if (!tur.isEmpty() && muzikSarki.isEmpty()) efektOynat(tur);
         }
     };
 
@@ -174,10 +180,78 @@ public class SahraService extends Service {
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         p.alpha = 0.8f;
         pencereler.addView(efekt, p);
-        String ifade = "kar".equals(tur) ? "wow" : "yagmur".equals(tur) ? "sad" : "gunes".equals(tur) ? "cool" : "happy";
-        web.evaluateJavascript("window.oyna&&oyna(" + JSONObject.quote(ifade) + ")", null);
+        if (!tur.equals("kalp") && !tur.equals("kirikkalp") && !tur.equals("nota")) {
+            String ifade = "kar".equals(tur) ? "wow" : "yagmur".equals(tur) ? "sad" : "gunes".equals(tur) ? "cool" : "happy";
+            web.evaluateJavascript("window.oyna&&oyna(" + JSONObject.quote(ifade) + ")", null);
+        }
         ana.postDelayed(efektBitir, Efekt.SURE + 100);
     }
+
+    // ---------- Müzik: dans, şarkı adı, efekt ----------
+
+    private String muzikKipi = "";
+    private String muzikSarki = "";
+    private long muzikEfektZamani;
+
+    /** Çalan şarkıyı bulur. Bildirim erişimi varsa ad ve sanatçı da gelir; yoksa yalnızca çalıp çalmadığı bilinir. */
+    private String[] caliyor() {
+        try {
+            if (BildirimService.erisimVar(this)) {
+                MediaSessionManager m = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+                for (MediaController c : m.getActiveSessions(new ComponentName(this, BildirimService.class))) {
+                    PlaybackState d = c.getPlaybackState();
+                    if (d == null || d.getState() != PlaybackState.STATE_PLAYING) continue;
+                    MediaMetadata md = c.getMetadata();
+                    if (md == null) return new String[]{"", "", "", ""};
+                    return new String[]{s(md.getString(MediaMetadata.METADATA_KEY_TITLE)), s(md.getString(MediaMetadata.METADATA_KEY_ARTIST)),
+                            s(md.getString(MediaMetadata.METADATA_KEY_ALBUM)), s(md.getString(MediaMetadata.METADATA_KEY_GENRE))};
+                }
+                return null;
+            }
+        } catch (RuntimeException e) {
+            // erişim kaybolduysa aşağıdaki genel yola düşülür
+        }
+        return getSystemService(AudioManager.class).isMusicActive() ? new String[]{"", "", "", ""} : null;
+    }
+
+    private static String s(String x) {
+        return x == null ? "" : x;
+    }
+
+    private final Runnable muzikTuru = new Runnable() {
+        @Override
+        public void run() {
+            ana.postDelayed(this, 3000);
+            boolean dansAcik = ayar("muzikDans", true), baslikAcik = ayar("muzikBaslik", true), efektAcik = ayar("muzikEfekt", true);
+            String[] m = dansAcik || baslikAcik || efektAcik ? caliyor() : null;
+            String kip = "";
+            Muzik.Hava hava = Muzik.Hava.ORTA;
+            if (m != null) {
+                hava = Muzik.sinifla(m[0], m[1], m[2], m[3]);
+                // Sahra dinlerken ya da konuşurken dans etmez
+                if (dansAcik && !konusuyor && !dinliyor) kip = Muzik.dans(hava);
+            }
+            if (!kip.equals(muzikKipi)) {
+                muzikKipi = kip;
+                web.evaluateJavascript("window.robotDans&&robotDans(" + JSONObject.quote(kip) + ")", null);
+            }
+            if (m == null) {
+                muzikSarki = "";
+                return;
+            }
+            String sarki = m[0] + "|" + m[1];
+            boolean yeni = !sarki.equals(muzikSarki);
+            muzikSarki = sarki;
+            if (yeni && baslikAcik && !m[0].isEmpty() && bosta()) {
+                web.evaluateJavascript("window.robotYazi&&robotYazi(" + JSONObject.quote(Muzik.etiket(m[0], m[1])) + ")", null);
+            }
+            long simdi = System.currentTimeMillis();
+            if (efektAcik && efekt == null && bosta() && !pencere.acik() && (yeni || simdi - muzikEfektZamani > 90000)) {
+                muzikEfektZamani = simdi;
+                efektOynat(Muzik.efekt(hava));
+            }
+        }
+    };
 
     private void efektKaldir() {
         ana.removeCallbacks(efektBitir);
@@ -322,6 +396,7 @@ public class SahraService extends Service {
             veriYenile();
             ana.postDelayed(panoTuru, 8000);
             ana.postDelayed(efektTuru, 20000);
+            ana.postDelayed(muzikTuru, 4000);
         }
         if (intent != null && intent.hasExtra(KOMUT)) {
             calistir(intent.getStringExtra(KOMUT));
@@ -1352,6 +1427,15 @@ public class SahraService extends Service {
             case KAPAN:
                 stopSelf();
                 return;
+            case MUZIK_GOSTERI: {
+                String[] p = k.metin.split(":");
+                boolean ac = p[1].equals("ac");
+                String anahtar = p[0].equals("dans") ? "muzikDans" : p[0].equals("baslik") ? "muzikBaslik" : "muzikEfekt";
+                Ayar.al(this).edit().putBoolean(anahtar, ac).apply();
+                String ad = p[0].equals("dans") ? "dansı" : p[0].equals("baslik") ? "şarkı adını" : "müzik efektini";
+                cevap = (ac ? "Açtım " : "Kapattım ") + Ayar.hitap(this) + ", " + ad + ".";
+                break;
+            }
             case DINLEME: {
                 boolean arkada = k.metin.equals("ac");
                 dinlemeKipi(arkada);
@@ -2109,6 +2193,10 @@ public class SahraService extends Service {
             return;
         }
         EkranService.Tarama t = e.tara();
+        if (t != null && t.paket.toLowerCase(java.util.Locale.ROOT).contains("launcher")) {
+            soyle(h + ", şu an telefonun ana ekranındasınız. İncelemek istediğiniz uygulamayı açıp tekrar söyleyin.");
+            return;
+        }
         if (t == null || !baskaUygulamaOnde(t.paket)) {
             soyle(h + ", önce incelemek istediğiniz uygulamayı açın, sonra bana söyleyin.");
             return;
@@ -2206,7 +2294,8 @@ public class SahraService extends Service {
 
     /** Öndeki, Sahra ya da telefonun ana ekranı dışında bir uygulama mı? */
     private boolean baskaUygulamaOnde(String paket) {
-        if (paket.isEmpty() || paket.equals(getPackageName()) || paket.equals("com.android.systemui")) return false;
+        if (paket.isEmpty() || paket.equals(getPackageName()) || paket.equals("com.android.systemui")
+                || paket.toLowerCase(java.util.Locale.ROOT).contains("launcher")) return false;
         ResolveInfo ev = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
         return ev == null || ev.activityInfo == null || !paket.equals(ev.activityInfo.packageName);

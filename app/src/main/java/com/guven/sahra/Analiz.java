@@ -38,7 +38,7 @@ public final class Analiz {
             case 5: return "haber";
             case 6: return "harita ve yol tarifi";
             case 7: return "verimlilik";
-            default: return "";
+            default: return paket != null && paket.toLowerCase(java.util.Locale.ROOT).contains("launcher") ? "telefonun ana ekranı" : "";
         }
     }
 
@@ -48,8 +48,9 @@ public final class Analiz {
 
     private static final String[][] ISLER = {
             {"geri|back|navigate up|yukari git", "bir önceki ekrana döner"},
-            {"ara|arama|search|ara butonu", "arama yapar"},
             {"sesli ara|voice search|mikrofon|microphone", "sesle arama ya da kayıt başlatır"},
+            {"sekmeler|switch tabs|switch or close tabs|tabs|sekme degistir", "açık sekmeleri gösterir"},
+            {"ara|arama|search|ara butonu", "arama yapar"},
             {"menu|more options|daha fazla secenek|diger secenekler|secenekler|more", "ek seçenekleri açar"},
             {"ana sayfa|home|anasayfa", "ana sayfaya gider"},
             {"ayarlar|settings|ayar", "ayarları açar"},
@@ -65,12 +66,11 @@ public final class Analiz {
             {"kapat|close|dismiss|vazgec|iptal|cancel", "kapatır ya da vazgeçer"},
             {"gonder|send|yolla", "gönderir (dikkat: geri alınamaz)"},
             {"yeni sekme|new tab", "yeni sekme açar"},
-            {"sekmeler|switch tabs|tabs|sekme degistir", "açık sekmeleri gösterir"},
             {"bildirim|notification|bildirimler", "bildirimleri gösterir"},
             {"profil|hesap|account|profile", "hesap ya da profil ekranını açar"},
             {"sepet|cart|sepete ekle|add to cart", "sepeti açar ya da sepete ekler"},
             {"filtre|filter|sirala|sort", "listeyi süzer ya da sıralar"},
-            {"ses|volume|sessiz|mute|unmute", "sesi açar ya da kapatır"},
+            {"ses|volume|mute|unmute|sesi kapat|sesi ac", "sesi açar ya da kapatır"},
             {"altyazi|subtitle|captions|cc", "altyazıyı açar ya da kapatır"},
             {"kategori|kategoriler|turler|categories", "kategorileri gösterir"},
             {"yorum|yorumlar|comment|comments", "yorumları açar"},

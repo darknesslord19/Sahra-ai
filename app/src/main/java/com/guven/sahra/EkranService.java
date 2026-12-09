@@ -365,8 +365,8 @@ public class EkranService extends AccessibilityService {
         yol.lineTo(r.centerX(), r.top + r.height() * (asagi ? 0.22f : 0.78f));
         dispatchGesture(new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(yol, 0, 350)).build(), null, null);
-        android.util.Log.i("SAHRADBG", " KAYDIR hareket alan=" + (alan != null) + " tercih=" + hareketTercih);
-        UygulamaBilgisi.kaydirmaSonucu(this, paket, "hareket", true);
+        // Eylem denenip işlemediyse (liste başta ya da sonda olabilir) hafızadaki yol değiştirilmez
+        if (alan == null) UygulamaBilgisi.kaydirmaSonucu(this, paket, "hareket", true);
         return "hareket";
     }
 }

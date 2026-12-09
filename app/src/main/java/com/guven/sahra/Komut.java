@@ -13,7 +13,7 @@ public final class Komut {
         GERI, ANA_EKRAN, SON_UYGULAMALAR, BILDIRIMLER, ASAGI, YUKARI,
         BUYU, KUCUL, RENK, SES_DEGISTIR, BILGI, SORU, GOOGLE_SORU, PENCERE_KAPAT, DAVRANIS, OKUMA_DUR, HAVA, KUR, EFEKT, GUZEL_SOZ, YAPAY_SORU, KAPAN,
         ALARM, ZAMANLAYICI, HATIRLAT, ARA, FENER, KAMERA, PARLAKLIK, YOL_TARIFI, AYAR_AC,
-        OZET, BILDIRIM_OKU, NOT_AL, NOT_OKU, NOT_SIL, CEVIR, ARABA, HAFIZA_SIL, FORM_DOLDUR, DINLEME, ANALIZ, BILINMIYOR
+        OZET, BILDIRIM_OKU, NOT_AL, NOT_OKU, NOT_SIL, CEVIR, ARABA, HAFIZA_SIL, FORM_DOLDUR, DINLEME, ANALIZ, MUZIK_GOSTERI, BILINMIYOR
     }
 
     public final Tur tur;
@@ -185,6 +185,16 @@ public final class Komut {
 
         m = Pattern.compile("^(.+?) (?:sarkisini |sarkisi |muzigini )?cal$").matcher(s);
         if (m.find()) return parca(Tur.MUZIK_ARA, ham, m);
+
+        // Müzik gösterisi: dans, şarkı adı, efekt
+        m = Pattern.compile("^(?:muzik )?dans(?:ini|i)? (ac|kapat)$").matcher(s);
+        if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "dans:" + m.group(1));
+        if (s.matches("dans et|muzige dans et")) return new Komut(Tur.MUZIK_GOSTERI, "dans:ac");
+        if (s.matches("dans etme|dans etmeyi birak|dans etmeyi kapat")) return new Komut(Tur.MUZIK_GOSTERI, "dans:kapat");
+        m = Pattern.compile("^(?:sarki|muzik) (?:adini|basligini|ismini) (ac|kapat|goster|gizle)$").matcher(s);
+        if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "baslik:" + (m.group(1).equals("ac") || m.group(1).equals("goster") ? "ac" : "kapat"));
+        m = Pattern.compile("^muzik efekt(?:ini|i)? (ac|kapat)$").matcher(s);
+        if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "efekt:" + m.group(1));
 
         // Ekran ve uygulama analizi
         if (s.matches("(?:bu |su )?(?:ekrani|ekrana|ekran|uygulamayi|uygulamayi) (?:analiz|incele|tara)(?: et)?|analiz et|ekran analizi|uygulama analizi|(?:bu |su )?ekrani anla")) return new Komut(Tur.ANALIZ, "analiz");

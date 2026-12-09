@@ -1,3 +1,4 @@
+import com.guven.sahra.Muzik;
 import com.guven.sahra.Analiz;
 import com.guven.sahra.Kumanda;
 import com.guven.sahra.Ogrenme;
@@ -301,7 +302,8 @@ public class KomutTest {
         kos(Analiz.amac(-1, "com.android.chrome").equals("web tarayıcısı") && Analiz.amac(2, "x.y").equals("video ve film")
                 && Analiz.amac(-1, "x.y").isEmpty(), "amaç");
         kos(Analiz.ne("Ara").equals("arama yapar") && Analiz.ne("Daha fazla seçenek").contains("seçenek") && Analiz.ne("Sil").contains("dikkat")
-                && Analiz.ne("Mavi Deniz").isEmpty() && Analiz.ne("Geri").contains("döner"), "düğme anlamı");
+                && Analiz.ne("Mavi Deniz").isEmpty() && Analiz.ne("Geri").contains("döner") && Analiz.ne("Switch or close tabs").contains("sekme") && Analiz.ne("Voice search").contains("sesle")
+                && Analiz.ne("Sessiz Orman").isEmpty() && Analiz.amac(-1, "com.google.android.apps.nexuslauncher").contains("ana ekran"), "düğme anlamı");
         kos(Analiz.adVeId("", "com.x:id/btn_play_pause").equals("play pause") && Analiz.adVeId("Ara", "a:id/x").equals("Ara")
                 && Analiz.adVeId("", "com.x:id/item_123456").isEmpty(), "kimlikten ad");
         kos(Analiz.kaydedilir("Ara") && Analiz.kaydedilir("Yeni sekme") && !Analiz.kaydedilir("Mavi Deniz 2020") && !Analiz.kaydedilir("Mavi Deniz") && !Analiz.kaydedilir("Ali Veli")
@@ -310,6 +312,21 @@ public class KomutTest {
         kos(Analiz.tahmin(d).contains("tarayıcı"), "tahmin");
         String o = Analiz.ozet("Chrome", "com nokta android nokta chrome", "web tarayıcısı", d, 1, 0, 1, 0, true);
         kos(o.contains("Uygulama: Chrome") && o.contains("Paket adı:") && o.contains("Ara: arama yapar") && o.contains("1 tanesinin") && o.contains("1 dikey"), "özet");
+    }
+
+    static void muzikTestleri() {
+        kos(Muzik.sinifla("Gül Pembe", "X", "", "Arabesk") == Muzik.Hava.DUYGUSAL, "arabesk");
+        kos(Muzik.sinifla("Yalnızım", "X", "", "") == Muzik.Hava.DUYGUSAL, "başlıktan duygusal");
+        kos(Muzik.sinifla("Gece", "X", "", "Dance/Electronic") == Muzik.Hava.HAREKETLI, "dans türü");
+        kos(Muzik.sinifla("Sakin Akşam (Akustik)", "X", "", "") == Muzik.Hava.YAVAS, "akustik");
+        kos(Muzik.sinifla("Merhaba", "X", "", "") == Muzik.Hava.ORTA, "bilinmeyen orta");
+        kos(Muzik.dans(Muzik.Hava.HAREKETLI).equals("hizli") && Muzik.dans(Muzik.Hava.DUYGUSAL).equals("yavas"), "dans kipi");
+        kos(Muzik.efekt(Muzik.Hava.DUYGUSAL).equals("kirikkalp") && Muzik.efekt(Muzik.Hava.HAREKETLI).equals("nota")
+                && Muzik.efekt(Muzik.Hava.ORTA).equals("kalp"), "efekt");
+        kos(Muzik.etiket("Şarkı", "Ali").equals("♪ Şarkı – Ali") && Muzik.etiket("", "Ali").isEmpty() && Muzik.etiket(new String(new char[200]).replace('\0', 'a'), "").length() <= 70, "etiket");
+        kos(Komut.coz("dansı kapat").metin.equals("dans:kapat") && Komut.coz("müzik dansını aç").metin.equals("dans:ac")
+                && Komut.coz("dans et").metin.equals("dans:ac") && Komut.coz("şarkı adını kapat").metin.equals("baslik:kapat")
+                && Komut.coz("müzik efektini kapat").metin.equals("efekt:kapat") && Komut.coz("müziği kapat").tur != Komut.Tur.MUZIK_GOSTERI, "müzik komutları");
     }
 
     public static void main(String[] a) {
@@ -632,6 +649,7 @@ public class KomutTest {
         kumandaTestleri();
         ogrenmeTestleri();
         analizTestleri();
+        muzikTestleri();
         System.out.println(hata == 0 ? "Tüm komut testleri geçti" : hata + " hata");
         if (hata > 0) System.exit(1);
     }
