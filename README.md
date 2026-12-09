@@ -18,6 +18,14 @@ Sahra bir uygulama, site ya da afiş açınca (veya "kumanda modu" deyince) kıs
 "Arkada dinle" açıkken bu sözlerin çoğu ad söylenmeden alınır (kapatılabilir). Film sesi komut sanılabilir; ileri sarma ve
 tam ekran her oynatıcıda çalışmaz.
 
+## Ekran analizi ve uygulama hafızası
+
+"bu ekranı analiz et", "bu uygulama nedir", "paket adı ne", "bu uygulamada neler yapabilirim", "bu uygulamayı unut".
+Sahra uygulama adını, paket adını, amacını, düğmelerin ne yaptığını ve kaydırılabilir alanları söyler. Ekrana bakan komutlarda
+(kaydır, tıkla, oku, kumanda) uygulamanın düğme adlarını ve kaydırmanın hangi yolla işlediğini telefonda hatırlar.
+Bankacılık, şifre ve doğrulama uygulamaları incelenmez; şifre alanları ve yazı kutusu içerikleri okunmaz; film adı gibi içerik kaydedilmez.
+Düğme açıklamaları adından tahmindir, her zaman doğru olmayabilir.
+
 ## Hafıza ve profil
 
 - "film zamanı deyince YouTube aç": onay sorar, "evet" derseniz öğrenir

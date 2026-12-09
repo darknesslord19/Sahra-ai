@@ -1125,6 +1125,7 @@ public class SahraService extends Service {
             return true;
         }
         odak = true;
+        ekraniOgren();
         switch (i.tur) {
             case BASLAT:
                 soyle("Kumanda modu açık " + Ayar.hitap(this) + ". İlerle, aç, geri, kaydır, oynat ve durdur diyebilirsiniz. Bitirmek için kumandayı kapat deyin.");
@@ -1331,6 +1332,7 @@ public class SahraService extends Service {
 
     /** toplanan null değilse cevap hemen söylenmez, listeye eklenir. */
     private void tekKomut(Komut k, List<String> toplanan) {
+        if (k.tur == Komut.Tur.ASAGI || k.tur == Komut.Tur.YUKARI || k.tur == Komut.Tur.TIKLA || k.tur == Komut.Tur.EKRAN_OKU) ekraniOgren();
         String secimCevabi = ekrandanSec(k);
         if (secimCevabi != null) {
             if (toplanan == null) soyle(secimCevabi);
@@ -1381,6 +1383,9 @@ public class SahraService extends Service {
                     cevap = kategoriSozu(k.metin);
                 }
                 break;
+            case ANALIZ:
+                analizYap(k.metin);
+                return;
             case OKUMA_DUR:
                 sustur();
                 goster("Okumayı durdurdum.");
@@ -2080,6 +2085,57 @@ public class SahraService extends Service {
      * Başka bir uygulama ya da site açıkken "ikinci filmi aç", "oynat" gibi sözleri ekrandakilere uygular.
      * Ekranla ilgili değilse null döner ve komut her zamanki gibi çalışır.
      */
+    /** Öndeki uygulamayı tarar, hafızaya işler ve anlatır. */
+    private void analizYap(String ne) {
+        String h = Ayar.hitap(this);
+        if (ne.equals("hepsini")) {
+            UygulamaBilgisi.hepsiniSil(this);
+            soyle("Uygulama hafızasını sildim " + h + ".");
+            return;
+        }
+        EkranService e = EkranService.acik;
+        if (e == null) {
+            soyle(h + ", bunun için Sahra uygulamasından ekran kontrolü iznini açmalısınız.");
+            return;
+        }
+        EkranService.Tarama t = e.tara();
+        if (t != null && t.paket.toLowerCase(java.util.Locale.ROOT).contains("launcher")) {
+            soyle(h + ", şu an telefonun ana ekranındasınız. İncelemek istediğiniz uygulamayı açıp tekrar söyleyin.");
+            return;
+        }
+        if (t == null || !baskaUygulamaOnde(t.paket)) {
+            soyle(h + ", önce incelemek istediğiniz uygulamayı açın, sonra bana söyleyin.");
+            return;
+        }
+        if (ne.equals("unut")) {
+            UygulamaBilgisi.sil(this, t.paket);
+            soyle(t.uygulama + " hakkındaki hafızayı sildim " + h + ".");
+            return;
+        }
+        if (Analiz.hassasPaket(t.paket)) {
+            soyle(h + ", " + t.uygulama + " bankacılık, şifre ya da güvenlikle ilgili olabilir. Güvenliğiniz için ekranını incelemiyorum ve hiçbir şey kaydetmiyorum.");
+            return;
+        }
+        boolean kayitli = UygulamaBilgisi.acik(this);
+        UygulamaBilgisi.ogren(this, t);
+        if (ne.equals("neler")) {
+            String s = UygulamaBilgisi.neler(this, t.paket);
+            if (!s.isEmpty()) {
+                uzunSoyle(s);
+                return;
+            }
+        }
+        uzunSoyle(Analiz.ozet(t.uygulama, t.paket.replace(".", " nokta "), t.amac, t.dugmeler, t.dikey, t.yatay, t.yaziKutusu, t.anahtar, kayitli));
+    }
+
+    /** Komutlarda ekrana bakılırken uygulamanın düğmeleri ve kaydırması hafızaya işlenir. */
+    private void ekraniOgren() {
+        EkranService e = EkranService.acik;
+        if (e == null || !UygulamaBilgisi.acik(this)) return;
+        EkranService.Tarama t = e.tara();
+        if (t != null && baskaUygulamaOnde(t.paket)) UygulamaBilgisi.ogren(this, t);
+    }
+
     private String ekrandanSec(Komut k) {
         if (k.tur != Komut.Tur.YOUTUBE && k.tur != Komut.Tur.BILINMIYOR && k.tur != Komut.Tur.TIKLA
                 && k.tur != Komut.Tur.UYGULAMA_AC) return null;
@@ -2144,7 +2200,8 @@ public class SahraService extends Service {
 
     /** Öndeki, Sahra ya da telefonun ana ekranı dışında bir uygulama mı? */
     private boolean baskaUygulamaOnde(String paket) {
-        if (paket.isEmpty() || paket.equals(getPackageName()) || paket.equals("com.android.systemui")) return false;
+        if (paket.isEmpty() || paket.equals(getPackageName()) || paket.equals("com.android.systemui")
+                || paket.toLowerCase(java.util.Locale.ROOT).contains("launcher")) return false;
         ResolveInfo ev = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
         return ev == null || ev.activityInfo == null || !paket.equals(ev.activityInfo.packageName);
