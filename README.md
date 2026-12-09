@@ -18,6 +18,13 @@ Sahra bir uygulama, site ya da afiş açınca (veya "kumanda modu" deyince) kıs
 "Arkada dinle" açıkken bu sözlerin çoğu ad söylenmeden alınır (kapatılabilir). Film sesi komut sanılabilir; ileri sarma ve
 tam ekran her oynatıcıda çalışmaz.
 
+## Müzik ve dans
+
+Müzik çalarken robot dans eder (iki görünümde de), şarkı adını gözlerinde gösterir ve ekranda efekt oynatır: hareketli şarkıda notalar,
+ağır şarkıda kalpler, arabesk ve duygusal şarkıda yavaşça düşen kırık kalpler. Üçü ayrı ayrı açılıp kapanır (ayarlar ya da
+"dansı kapat", "şarkı adını kapat", "müzik efektini kapat", "dans et"). Şarkı adı için bildirim erişimi gerekir.
+Tür bilgisi çoğu zaman gelmez; hız ve efekt ad ve albümdeki kelimelerden tahmin edilir. Ritme birebir uymaz. Şarkı sözü gösterilmez.
+
 ## Ekran analizi ve uygulama hafızası
 
 "bu ekranı analiz et", "bu uygulama nedir", "paket adı ne", "bu uygulamada neler yapabilirim", "bu uygulamayı unut".

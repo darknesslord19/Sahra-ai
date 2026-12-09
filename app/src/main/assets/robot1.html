@@ -294,6 +294,8 @@ function neOynasin(){
  /* öncelik: dokunma tepkisi, dinleme/konuşma, seçili ayarlar */
  if(tepki&&T<tepki.bit){const x=TEPKILER[tepki.ad];return{goz:x[1],poz:x[2],hareket:x[3]}}
  tepki=null;
+ /* müzik dansı: dinleme ve konuşma bunu keser */
+ if(S.dans&&!dinle&&!S.konusuyor){const d=S.dans;return{goz:'music',poz:'dans',hareket:d==='hizli'?'zipla':d==='orta'?'dansg':'salin'}}
  let goz=S.kip,poz=S.poz,hareket=S.hareket;
  if(S.kip==='rastgele'){
   if(ifade&&T>ifadeBit)ifade=null;
@@ -374,6 +376,7 @@ window.robotTepki=function(ad){const x=TEPKILER[ad];if(!x)return;
  /* süren baş dönmesini küçük tepkiler kesmez */
  if(tepki&&T<tepki.bit&&tepki.ad==='don'&&ad!=='don')return;
  yazi='';tepki={ad,bit:T+x[0]};tepkiBas=T};
+window.robotDans=function(m){S.dans=/^(hizli|orta|yavas)$/.test(m)?m:''};
 window.robotSurukle=function(v){surukle=Math.max(-1,Math.min(1,+v||0));surukleAn=T};
 
 window.robotHazir=false;

@@ -254,6 +254,9 @@ public class MainActivity extends Activity {
         l.add(new Bolum("Robot", "Boştayken gözlerde yazı", "Hava, söz, döviz, altın", R.drawable.ik_yazi, new Runnable() {
             @Override public void run() { panoKarti(); }
         }));
+        l.add(new Bolum("Robot", "Müzik ve dans", durumu("muzikDans", true), R.drawable.ik_hoparlor, new Runnable() {
+            @Override public void run() { muzikKarti(); }
+        }));
         l.add(new Bolum("Robot", "Hava efektleri", durumu("efektAcik", true), R.drawable.ik_kar, new Runnable() {
             @Override public void run() { efektKarti(); }
         }));
@@ -824,6 +827,18 @@ public class MainActivity extends Activity {
         ekle(kok, satir, 10, -2);
         ekle(kok, metin(arkada ? "Komuta \"" + Ayar.ad(this) + "\" diye başlayın. Mikrofon açık kalır, pil daha çok harcanır."
                 : "Yalnızca robota dokununca dinler.", 12, SOLUK), 4, -2);
+    }
+
+    private void muzikKarti() {
+        aciklama("Müzik çalarken robot dans eder, şarkı adını gözlerinde gösterir ve ekranda efekt oynatır. "
+                + "Hız ve efekt şarkının türüne göre seçilir; tür bilgisi çoğu zaman gelmediği için ad ve albümdeki kelimelerden tahmin edilir, "
+                + "tutmayabilir. Ritme birebir uymaz. Sahra dinlerken ya da konuşurken dans etmez.");
+        dikkat(BildirimService.erisimVar(this) ? "Şarkı adı için bildirim erişimi açık."
+                : "Bildirim erişimi kapalı: dans yine çalışır ama şarkı adı görünmez. Bildirim okuma bölümünden açabilirsiniz.");
+        soyleyin("Dansı kapat", "Dans et", "Şarkı adını kapat", "Müzik efektini kapat");
+        anahtar("Dans", "", "muzikDans", true);
+        anahtar("Şarkı adı", "Başlık ve sanatçı robotun gözlerinde kayar. Telefonda kalır, hiçbir yere gönderilmez.", "muzikBaslik", true);
+        anahtar("Ekran efekti", "Hareketli şarkıda notalar, ağır şarkıda kalpler, arabesk ve duygusal şarkıda yavaşça düşen kırık kalpler.", "muzikEfekt", true);
     }
 
     private void uygulamaKarti() {

@@ -84,6 +84,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;-webkit-ta
 #gbot.ex-music .eye{width:10%;height:14%;border-radius:40%;animation:gbeq .32s ease-in-out infinite alternate}
 #gbot.ex-music .eye:last-child{animation-delay:-.32s}
 #gbot.ex-music .bot{animation:gblaugh .45s ease-in-out infinite alternate}
+@keyframes gbdansh{0%{transform:translate(-5px,2px) rotate(-9deg)}50%{transform:translate(0,-7px) rotate(0)}100%{transform:translate(5px,2px) rotate(9deg)}}
+@keyframes gbdanso{0%{transform:translate(-4px,1px) rotate(-6deg)}100%{transform:translate(4px,-3px) rotate(6deg)}}
+@keyframes gbdansy{0%{transform:translate(-3px,0) rotate(-4deg)}100%{transform:translate(3px,-2px) rotate(4deg)}}
+#gbot.dans-hizli .bot{animation:gbdansh .34s ease-in-out infinite alternate}
+#gbot.dans-orta .bot{animation:gbdanso .5s ease-in-out infinite alternate}
+#gbot.dans-yavas .bot{animation:gbdansy 1.1s ease-in-out infinite alternate}
 @keyframes gbeq{from{height:10%}to{height:52%}}
 #gbot.ex-think .eyes{transform:translate(8%,-10%)}
 #gbot.ex-think .eye:last-child{height:17%}
@@ -209,6 +215,12 @@ function robotTepki(ad){
   tepkiAdi=ad;cur=t[0];son=t[0];bot.classList.add('ex-'+t[0]);if(ad==='don')bot.classList.add('sarhos');
   eyes.style.transform='';
   tepkiZaman=setTimeout(function(){tepkiZaman=null;bot.classList.remove('sarhos');sabitle()},t[1]);
+}
+/* müzik dansı: hizli | orta | yavas | '' */
+function robotDans(m){
+  bot.classList.remove('dans-hizli','dans-orta','dans-yavas','ex-music');
+  if(m){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();bot.classList.add('dans-'+m,'ex-music')}
+  else sabitle();
 }
 function robot(state,color,yeniKip){
   if(state==='active')yaziDurdur();
