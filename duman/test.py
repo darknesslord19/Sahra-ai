@@ -104,29 +104,19 @@ def dene(baslik, cumle, bekle=8, cerceve=False):
     kayit(baslik + ' :: ' + cumle); yaz('   istekler', list(istekler))
 def pref(ad): return re.findall(r'name="%s" value="(\w+)"' % ad, sh(f'run-as {P} cat shared_prefs/sahra.xml'))
 komut('merhaba', 5)
-for c in ['dansı kapat', 'müzik efektini kapat', 'şarkı adını kapat']:
-    komut(c, 6)
-yaz('kapalı', [pref('muzikDans'), pref('muzikBaslik'), pref('muzikEfekt')])
-for c in ['dans et', 'şarkı adını aç', 'müzik efektini aç']:
-    komut(c, 6)
-yaz('açık', [pref('muzikDans'), pref('muzikBaslik'), pref('muzikEfekt')])
-sh(f'am start -n {P}/.MainActivity'); time.sleep(5)
-m = ekranYazilari(); yaz('ana', 'Müzik ve dans' in m)
-if dokun('Müzik ve dans'):
-    yaz('kart', ekranYazilari()[:10]); sh('input keyevent 4'); time.sleep(2)
 sh('input keyevent 3'); time.sleep(2)
-def pembe():
+def renk():
     ham = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, timeout=60).stdout
-    w = int.from_bytes(ham[0:4], 'little'); h = int.from_bytes(ham[4:8], 'little'); ofs = len(ham) - w * h * 4; n = 0; mor = 0
+    w = int.from_bytes(ham[0:4], 'little'); h = int.from_bytes(ham[4:8], 'little'); ofs = len(ham) - w * h * 4; n = 0; f = 0
     for y in range(0, h, 3):
         for x in range(0, w, 3):
             r, g, b = ham[ofs + (y*w+x)*4: ofs + (y*w+x)*4 + 3]
-            if r > 180 and g < 110 and 100 < b < 190: n += 1
-            if 130 < r < 190 and 110 < g < 160 and b > 220: mor += 1
-    return n, mor
-yaz('efekt öncesi', pembe())
-for t in ['kalp', 'kirikkalp', 'nota']:
-    sh(f'am start-foreground-service -n {P}/.SahraService --es efekt_dene {t}'); time.sleep(3.5)
-    yaz('efekt ' + t, pembe()); time.sleep(7)
+            if r - g > 60 and r - b > 20 and b > 60: n += 1
+    return n
+yaz('öncesi', renk())
+for t in ['kirikkalp', 'kalp']:
+    sh(f'am start-foreground-service -n {P}/.SahraService --es efekt_dene {t}')
+    time.sleep(2); a1 = renk(); time.sleep(2); a2 = renk(); time.sleep(8)
+    yaz('efekt ' + t, a1, a2)
 yaz('çökme', P in adb('logcat', '-d', '-b', 'crash'))
 for l in adb('logcat', '-d', '-b', 'crash').splitlines()[:25]: yaz('log', l[:250])
