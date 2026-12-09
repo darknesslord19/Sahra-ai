@@ -13,7 +13,7 @@ public final class Komut {
         GERI, ANA_EKRAN, SON_UYGULAMALAR, BILDIRIMLER, ASAGI, YUKARI,
         BUYU, KUCUL, RENK, SES_DEGISTIR, BILGI, SORU, GOOGLE_SORU, PENCERE_KAPAT, DAVRANIS, OKUMA_DUR, HAVA, KUR, EFEKT, GUZEL_SOZ, YAPAY_SORU, KAPAN,
         ALARM, ZAMANLAYICI, HATIRLAT, ARA, FENER, KAMERA, PARLAKLIK, YOL_TARIFI, AYAR_AC,
-        OZET, BILDIRIM_OKU, NOT_AL, NOT_OKU, NOT_SIL, CEVIR, ARABA, HAFIZA_SIL, FORM_DOLDUR, DINLEME, BILINMIYOR
+        OZET, BILDIRIM_OKU, NOT_AL, NOT_OKU, NOT_SIL, CEVIR, ARABA, HAFIZA_SIL, FORM_DOLDUR, DINLEME, ANALIZ, BILINMIYOR
     }
 
     public final Tur tur;
@@ -185,6 +185,12 @@ public final class Komut {
 
         m = Pattern.compile("^(.+?) (?:sarkisini |sarkisi |muzigini )?cal$").matcher(s);
         if (m.find()) return parca(Tur.MUZIK_ARA, ham, m);
+
+        // Ekran ve uygulama analizi
+        if (s.matches("(?:bu |su )?(?:ekrani|ekrana|ekran|uygulamayi|uygulamayi) (?:analiz|incele|tara)(?: et)?|analiz et|ekran analizi|uygulama analizi|(?:bu |su )?ekrani anla")) return new Komut(Tur.ANALIZ, "analiz");
+        if (s.matches("(?:bu |su )?(?:uygulama|uygulamanin) (?:nedir|ne|ne ise yarar|neye yarar|amaci ne|amaci nedir|adi ne|adi nedir|paket adi ne|paket adi nedir|hakkinda bilgi ver)|hangi uygulamadayim|(?:uygulama|paket) adi(?: ne| nedir)?|(?:bu )?uygulama hakkinda bilgi(?: ver)?")) return new Komut(Tur.ANALIZ, "analiz");
+        if (s.matches("(?:bu |su )?(?:uygulamada|ekranda) (?:neler yapabilirim|ne yapabilirim|neler var)|(?:hangi )?(?:buton|dugme)(?:lar)?(?: ne ise yariyor| ne yapiyor| ne yapar)?(?: hangisi)?|butonlar ne ise yariyor|dugmeler ne ise yariyor|hangi (?:buton|dugme) ne yapiyor") && !s.equals("buton") && !s.equals("dugme")) return new Komut(Tur.ANALIZ, "neler");
+        if (s.matches("(?:bu )?uygulamayi unut|uygulama hafizasini (?:sil|temizle|unut)|uygulamalari unut")) return new Komut(Tur.ANALIZ, s.contains("uygulamalari") || s.contains("hafizasini") ? "hepsini" : "unut");
 
         if (s.matches("(mesaji )?gonder|yolla")) return k(Tur.GONDER);
         if (s.matches("ekranda ne var|(.* )?(oku|okur musun|okuyabilir misin|okusana)( bana| lutfen)?")) return k(Tur.EKRAN_OKU);

@@ -1,3 +1,4 @@
+import com.guven.sahra.Analiz;
 import com.guven.sahra.Kumanda;
 import com.guven.sahra.Ogrenme;
 import com.guven.sahra.Secim;
@@ -287,6 +288,28 @@ public class KomutTest {
         kos(Komut.coz("arkada dinle").metin.equals("ac") && Komut.coz("Sahra arka planda dinlemeyi aç").tur == Komut.Tur.DINLEME, "arkada dinle");
         kos(Komut.coz("dokununca dinle").metin.equals("kapat") && Komut.coz("arkada dinlemeyi kapat").metin.equals("kapat")
                 && Komut.coz("sürekli dinlemeyi kapat").metin.equals("kapat"), "dokununca dinle");
+    }
+
+    static void analizTestleri() {
+        kos(Komut.coz("bu ekranı analiz et").tur == Komut.Tur.ANALIZ && Komut.coz("Sahra bu uygulama nedir").tur == Komut.Tur.ANALIZ
+                && Komut.coz("paket adı ne").tur == Komut.Tur.ANALIZ && Komut.coz("hangi uygulamadayım").tur == Komut.Tur.ANALIZ, "analiz komutları");
+        kos(Komut.coz("bu uygulamada neler yapabilirim").metin.equals("neler") && Komut.coz("bu uygulamayı unut").metin.equals("unut")
+                && Komut.coz("uygulama hafızasını sil").metin.equals("hepsini"), "analiz türleri");
+        kos(Komut.coz("ekranda ne var").tur == Komut.Tur.EKRAN_OKU && Komut.coz("aşağı kaydır").tur == Komut.Tur.ASAGI, "eski komutlar bozulmadı");
+        kos(Analiz.hassasPaket("com.ziraat.ziraatmobil") && Analiz.hassasPaket("com.google.android.apps.authenticator2")
+                && Analiz.hassasPaket("") && !Analiz.hassasPaket("com.android.chrome") && !Analiz.hassasPaket("com.google.android.youtube"), "hassas paket");
+        kos(Analiz.amac(-1, "com.android.chrome").equals("web tarayıcısı") && Analiz.amac(2, "x.y").equals("video ve film")
+                && Analiz.amac(-1, "x.y").isEmpty(), "amaç");
+        kos(Analiz.ne("Ara").equals("arama yapar") && Analiz.ne("Daha fazla seçenek").contains("seçenek") && Analiz.ne("Sil").contains("dikkat")
+                && Analiz.ne("Mavi Deniz").isEmpty() && Analiz.ne("Geri").contains("döner"), "düğme anlamı");
+        kos(Analiz.adVeId("", "com.x:id/btn_play_pause").equals("play pause") && Analiz.adVeId("Ara", "a:id/x").equals("Ara")
+                && Analiz.adVeId("", "com.x:id/item_123456").isEmpty(), "kimlikten ad");
+        kos(Analiz.kaydedilir("Ara") && Analiz.kaydedilir("Yeni sekme") && !Analiz.kaydedilir("Mavi Deniz 2020") && !Analiz.kaydedilir("Mavi Deniz") && !Analiz.kaydedilir("Ali Veli")
+                && !Analiz.kaydedilir("ali@x.com") && !Analiz.kaydedilir("0532 123") && !Analiz.kaydedilir("Bugün hava çok güzel ve sıcak"), "kaydedilir");
+        java.util.List<String> d = java.util.Arrays.asList("Ara", "Sekmeler", "Bilinmez Şey");
+        kos(Analiz.tahmin(d).contains("tarayıcı"), "tahmin");
+        String o = Analiz.ozet("Chrome", "com nokta android nokta chrome", "web tarayıcısı", d, 1, 0, 1, 0, true);
+        kos(o.contains("Uygulama: Chrome") && o.contains("Paket adı:") && o.contains("Ara: arama yapar") && o.contains("1 tanesinin") && o.contains("1 dikey"), "özet");
     }
 
     public static void main(String[] a) {
@@ -608,6 +631,7 @@ public class KomutTest {
         secimTestleri();
         kumandaTestleri();
         ogrenmeTestleri();
+        analizTestleri();
         System.out.println(hata == 0 ? "Tüm komut testleri geçti" : hata + " hata");
         if (hata > 0) System.exit(1);
     }

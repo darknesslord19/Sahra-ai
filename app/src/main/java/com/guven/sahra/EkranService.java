@@ -247,12 +247,124 @@ public class EkranService extends AccessibilityService {
         return n != null && n.isEditable() ? n : null;
     }
 
-    void kaydir(boolean asagi) {
+    /** Ekranın bir taramasının özeti. */
+    static final class Tarama {
+        String paket = "", uygulama = "", amac = "";
+        final List<String> dugmeler = new ArrayList<String>();
+        int dikey, yatay, yaziKutusu, anahtar;
+    }
+
+    /** Öndeki uygulamayı tarar. Şifre alanları, yazı kutusu içerikleri ve hassas uygulamalar okunmaz; Sahra'nın kendisi atlanır. */
+    Tarama tara() {
+        AccessibilityNodeInfo kok = hedefKok();
+        if (kok == null || kok.getPackageName() == null) return null;
+        Tarama t = new Tarama();
+        t.paket = kok.getPackageName().toString();
+        if (t.paket.equals(getPackageName())) return null;
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(t.paket, 0);
+            t.uygulama = String.valueOf(getPackageManager().getApplicationLabel(ai));
+            t.amac = Analiz.amac(ai.category, t.paket);
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            t.amac = Analiz.amac(-1, t.paket);
+        }
+        if (Analiz.hassasPaket(t.paket)) return t;
+        taraDugum(kok, t, 0, new int[]{0});
+        t.dugmeler.clear();
+        t.dugmeler.addAll(Analiz.yinelemesiz(adlar));
+        adlar.clear();
+        return t;
+    }
+
+    private final List<String> adlar = new ArrayList<String>();
+
+    private void taraDugum(AccessibilityNodeInfo n, Tarama t, int derinlik, int[] sayac) {
+        if (n == null || derinlik > 90 || sayac[0]++ > 4000 || !n.isVisibleToUser()) return;
+        if (n.isPassword()) return;
+        if (n.isEditable()) t.yaziKutusu++;
+        else if (n.isCheckable()) t.anahtar++;
+        boolean dikey = false, yatay = false;
+        for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
+            int id = a.getId();
+            dikey |= id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.getId()
+                    || id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.getId();
+            yatay |= id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.getId()
+                    || id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.getId();
+        }
+        if (dikey) t.dikey++;
+        else if (yatay) t.yatay++;
+        if (n.isClickable() && !n.isEditable()
+                && !String.valueOf(n.getViewIdResourceName()).startsWith("com.android.chrome:id/toolbar_container")) {
+            StringBuilder ad = new StringBuilder(etiket(n));
+            if (ad.length() == 0) altYazi(n, ad, 0);
+            String s = Analiz.adVeId(ad.toString(), n.getViewIdResourceName());
+            if (!s.isEmpty()) adlar.add(s.length() > 60 ? s.substring(0, 60) : s);
+        }
+        for (int i = 0; i < n.getChildCount(); i++) taraDugum(n.getChild(i), t, derinlik + 1, sayac);
+    }
+
+    /** En büyük, dikey kaydırılabilen görünür alan; yoksa herhangi bir kaydırılabilir alan; yoksa null. */
+    private AccessibilityNodeInfo kaydirilan(AccessibilityNodeInfo n, boolean dikeyIste, int derinlik, int[] sayac) {
+        if (n == null || derinlik > 90 || sayac[0]++ > 4000 || !n.isVisibleToUser()) return null;
+        AccessibilityNodeInfo en = null;
+        long enAlan = 0;
+        if (n.isScrollable()) {
+            boolean dikey = false;
+            for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
+                dikey |= a.getId() == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.getId()
+                        || a.getId() == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.getId();
+            }
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            if (dikey == dikeyIste) {
+                en = n;
+                enAlan = (long) r.width() * r.height();
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo a = kaydirilan(n.getChild(i), dikeyIste, derinlik + 1, sayac);
+            if (a == null) continue;
+            Rect r = new Rect();
+            a.getBoundsInScreen(r);
+            if ((long) r.width() * r.height() > enAlan) {
+                en = a;
+                enAlan = (long) r.width() * r.height();
+            }
+        }
+        return en;
+    }
+
+    /**
+     * Uygulamanın kendi kaydırma eylemiyle kaydırır; olmazsa kaydırılan alanın içinde parmak hareketi yapar.
+     * Hangi yolun o uygulamada işlediği hatırlanır. Dönen değer: "eylem" ya da "hareket".
+     */
+    String kaydir(boolean asagi) {
+        AccessibilityNodeInfo kok = hedefKok();
+        String paket = kok == null || kok.getPackageName() == null ? "" : kok.getPackageName().toString();
+        AccessibilityNodeInfo alan = kok == null ? null : kaydirilan(kok, true, 0, new int[]{0});
+        if (alan == null && kok != null) alan = kaydirilan(kok, false, 0, new int[]{0});
+        boolean hareketTercih = UygulamaBilgisi.kaydirmaYolu(this, paket).equals("hareket");
+        if (alan != null && !hareketTercih) {
+            boolean oldu = alan.performAction((asagi ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
+                    : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP).getId());
+            if (!oldu) oldu = alan.performAction(asagi ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                    : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+            UygulamaBilgisi.kaydirmaSonucu(this, paket, "eylem", oldu);
+            if (oldu) return "eylem";
+        }
         DisplayMetrics m = getResources().getDisplayMetrics();
+        Rect r = new Rect(0, 0, m.widthPixels, m.heightPixels);
+        if (alan != null) {
+            Rect a = new Rect();
+            alan.getBoundsInScreen(a);
+            if (a.height() > m.heightPixels / 4) r = a;
+        }
         Path yol = new Path();
-        yol.moveTo(m.widthPixels / 2f, m.heightPixels * (asagi ? 0.72f : 0.30f));
-        yol.lineTo(m.widthPixels / 2f, m.heightPixels * (asagi ? 0.30f : 0.72f));
+        yol.moveTo(r.centerX(), r.top + r.height() * (asagi ? 0.78f : 0.22f));
+        yol.lineTo(r.centerX(), r.top + r.height() * (asagi ? 0.22f : 0.78f));
         dispatchGesture(new GestureDescription.Builder()
-                .addStroke(new GestureDescription.StrokeDescription(yol, 0, 300)).build(), null, null);
+                .addStroke(new GestureDescription.StrokeDescription(yol, 0, 350)).build(), null, null);
+        UygulamaBilgisi.kaydirmaSonucu(this, paket, "hareket", true);
+        return "hareket";
     }
 }

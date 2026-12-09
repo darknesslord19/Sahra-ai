@@ -200,6 +200,9 @@ public class MainActivity extends Activity {
         l.add(new Bolum("Yetenekler", "Hafıza ve profil", Profil.hepsi(this).size() + " öğretilen söz", R.drawable.ik_yildiz, new Runnable() {
             @Override public void run() { profilKarti(); }
         }));
+        l.add(new Bolum("Yetenekler", "Uygulama hafızası", UygulamaBilgisi.paketler(this).size() + " uygulama", R.drawable.ik_anlama, new Runnable() {
+            @Override public void run() { uygulamaKarti(); }
+        }));
         l.add(new Bolum("Yetenekler", "Kumanda (odak) modu", durumu("odakOtomatik", true), R.drawable.ik_klavye, new Runnable() {
             @Override public void run() { kumandaKarti(); }
         }));
@@ -821,6 +824,39 @@ public class MainActivity extends Activity {
         ekle(kok, satir, 10, -2);
         ekle(kok, metin(arkada ? "Komuta \"" + Ayar.ad(this) + "\" diye başlayın. Mikrofon açık kalır, pil daha çok harcanır."
                 : "Yalnızca robota dokununca dinler.", 12, SOLUK), 4, -2);
+    }
+
+    private void uygulamaKarti() {
+        aciklama("Bir uygulamadayken ekrana bakan komutlarda (kaydır, tıkla, oku, kumanda) Sahra o uygulamanın adını, amacını, "
+                + "düğmelerini ve kaydırmanın nasıl işlediğini hatırlar. Yalnızca telefonda durur; yedeğe ve yapay zekâya gitmez. "
+                + "Bankacılık, şifre ve doğrulama uygulamaları, şifre alanları ve yazı kutularının içi hiç kaydedilmez.");
+        dikkat(EkranService.acik != null ? "Ekran kontrolü açık." : "Ekran kontrolü kapalı: ana ekrandaki Kurulum bölümünden açın.");
+        soyleyin("Bu ekranı analiz et", "Bu uygulama nedir", "Paket adı ne", "Bu uygulamada neler yapabilirim", "Bu uygulamayı unut");
+        anahtar("Uygulamaları hatırla", "", "uygHafiza", true);
+        List<String> paketler = UygulamaBilgisi.paketler(this);
+        ekle(kart, metin(paketler.isEmpty() ? "Henüz hafızada uygulama yok." : "Hatırladıklarım (silmek için dokunun)", 13, SOLUK), 14, -2);
+        for (final String p : paketler) {
+            org.json.JSONObject o = UygulamaBilgisi.al(this, p);
+            if (o == null) continue;
+            int n = o.optJSONObject("dugmeler") == null ? 0 : o.optJSONObject("dugmeler").length();
+            TextView satir = dugme(o.optString("ad") + "  ·  " + n + " düğme  ·  kaydırma: "
+                    + (o.optString("kaydirma").isEmpty() ? "?" : o.optString("kaydirma")) + "\n" + p, false, new Runnable() {
+                @Override
+                public void run() {
+                    UygulamaBilgisi.sil(MainActivity.this, p);
+                    ciz();
+                }
+            });
+            satir.setPadding(dp(10), dp(10), dp(10), dp(10));
+            ekle(kart, satir, 6, -2);
+        }
+        ekle(kart, dugme("Hepsini unut", false, new Runnable() {
+            @Override
+            public void run() {
+                UygulamaBilgisi.hepsiniSil(MainActivity.this);
+                ciz();
+            }
+        }), 10, 44);
     }
 
     private void kumandaKarti() {
