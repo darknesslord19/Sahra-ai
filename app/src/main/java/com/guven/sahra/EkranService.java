@@ -350,6 +350,7 @@ public class EkranService extends AccessibilityService {
             if (!oldu) oldu = alan.performAction(asagi ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
                     : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
             UygulamaBilgisi.kaydirmaSonucu(this, paket, "eylem", oldu);
+            android.util.Log.i("SAHRADBG", " KAYDIR eylem " + oldu);
             if (oldu) return "eylem";
         }
         DisplayMetrics m = getResources().getDisplayMetrics();
@@ -364,6 +365,7 @@ public class EkranService extends AccessibilityService {
         yol.lineTo(r.centerX(), r.top + r.height() * (asagi ? 0.22f : 0.78f));
         dispatchGesture(new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(yol, 0, 350)).build(), null, null);
+        android.util.Log.i("SAHRADBG", " KAYDIR hareket alan=" + (alan != null) + " tercih=" + hareketTercih);
         UygulamaBilgisi.kaydirmaSonucu(this, paket, "hareket", true);
         return "hareket";
     }

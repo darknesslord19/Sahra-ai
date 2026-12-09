@@ -1720,6 +1720,7 @@ public class SahraService extends Service {
     }
 
     private void uzunSoyle(String metin) {
+        android.util.Log.i("SAHRADBG", " SOZ " + metin.replace('\n', ' '));
         goster(duyulan.isEmpty() ? metin : "Siz: " + duyulan + "\n\n" + Ayar.ad(this) + ": " + metin);
         duyulan = "";
         List<String> parcalar = Sayfa.bol(metin, 350);
