@@ -327,6 +327,8 @@ public class KomutTest {
         kos(Komut.coz("dansı kapat").metin.equals("dans:kapat") && Komut.coz("müzik dansını aç").metin.equals("dans:ac")
                 && Komut.coz("dans et").metin.equals("dans:ac") && Komut.coz("şarkı adını kapat").metin.equals("baslik:kapat")
                 && Komut.coz("müzik efektini kapat").metin.equals("efekt:kapat") && Komut.coz("müziği kapat").tur != Komut.Tur.MUZIK_GOSTERI, "müzik komutları");
+        kos(Komut.coz("müzik modunu aç").metin.equals("mod:ac") && Komut.coz("müzik modunu kapat").metin.equals("mod:kapat")
+                , "müzik modu komutları");
     }
 
     public static void main(String[] a) {

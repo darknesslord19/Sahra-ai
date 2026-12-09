@@ -193,6 +193,9 @@ public final class Komut {
         if (s.matches("dans etme|dans etmeyi birak|dans etmeyi kapat")) return new Komut(Tur.MUZIK_GOSTERI, "dans:kapat");
         m = Pattern.compile("^(?:sarki|muzik) (?:adini|basligini|ismini) (ac|kapat|goster|gizle)$").matcher(s);
         if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "baslik:" + (m.group(1).equals("ac") || m.group(1).equals("goster") ? "ac" : "kapat"));
+        m = Pattern.compile("^muzik mod(?:unu|u)? (ac|kapat)$").matcher(s);
+        if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "mod:" + m.group(1));
+        if (s.matches("muzik moduna gec|gosteri modu(?:nu ac)?")) return new Komut(Tur.MUZIK_GOSTERI, "mod:ac");
         m = Pattern.compile("^muzik efekt(?:ini|i)? (ac|kapat)$").matcher(s);
         if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "efekt:" + m.group(1));
 

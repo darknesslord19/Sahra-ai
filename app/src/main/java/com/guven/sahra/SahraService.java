@@ -189,6 +189,91 @@ public class SahraService extends Service {
     // ---------- Müzik: dans, şarkı adı, efekt ----------
 
     private String muzikKipi = "";
+    // Müzik modu: robot ekranda süzülür, zıplar, döner
+    private boolean sovAktif;
+    private long sovDurak;
+    private long sovBas;
+    private long sovDonus;
+    private int sovX0;
+    private int sovY0;
+    private final Runnable sovKare = new Runnable() {
+        @Override
+        public void run() {
+            if (!sovAktif || balon == null) return;
+            ana.postDelayed(this, 40);
+            double t = (System.currentTimeMillis() - sovBas) / 1000.0;
+            android.util.DisplayMetrics d = ekran();
+            double ax = Math.max(0, d.widthPixels - balonAyar.width) / 2.0;
+            double ay = Math.max(0, d.heightPixels - balonAyar.height) * 0.30;
+            double cy = Math.max(0, d.heightPixels - balonAyar.height) * 0.50;
+            // her ~5 sn'de rastgele yeni bir noktaya hızla kayar, aralarda süzülür
+            long dilim = (long) (t / 5.0);
+            double f = t / 5.0 - dilim;
+            double a = sovNokta(dilim), b = sovNokta(dilim + 1);
+            double e = f < 0.35 ? f / 0.35 : 1.0;
+            e = e * e * (3 - 2 * e);
+            double px = a + (b - a) * e;
+            double py = sovNokta(dilim + 100) + (sovNokta(dilim + 101) - sovNokta(dilim + 100)) * e;
+            double x = ax + ax * 0.95 * (px * 2 - 1) + ax * 0.12 * Math.sin(t * 1.7);
+            double sicra = Math.abs(Math.sin(t * 3.1)) * dp(46);
+            double y = cy + ay * (py * 2 - 1) * 1.6 - sicra + ay * 0.2 * Math.sin(t * 0.8);
+            balonAyar.x = (int) Math.max(0, Math.min(x, d.widthPixels - balonAyar.width));
+            balonAyar.y = (int) Math.max(0, Math.min(y, d.heightPixels - balonAyar.height));
+            try {
+                pencereler.updateViewLayout(balon, balonAyar);
+            } catch (RuntimeException ignore) {
+                sovBitir(false);
+                return;
+            }
+            if (yazi.getVisibility() == View.VISIBLE) balonYerlestir();
+            long simdi = System.currentTimeMillis();
+            if (simdi - sovDonus > 9000) {
+                sovDonus = simdi;
+                web.animate().rotation(360f).setDuration(1100).withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        web.setRotation(0f);
+                    }
+                }).start();
+            }
+        }
+    };
+
+    /** Tohumdan 0..1 arasında yinelenebilir sahte rastgele sayı. */
+    private static double sovNokta(long n) {
+        double v = Math.sin(n * 12.9898 + 4.1) * 43758.5453;
+        return v - Math.floor(v);
+    }
+
+    private void sovBaslat() {
+        if (sovAktif) return;
+        sovAktif = true;
+        sovX0 = balonAyar.x;
+        sovY0 = balonAyar.y;
+        sovBas = System.currentTimeMillis();
+        sovDonus = sovBas + 3000;
+        ana.post(sovKare);
+    }
+
+    /** Gösteriyi durdurur; konumu eski yerine döndürür. */
+    private void sovBitir(boolean yerineKoy) {
+        if (!sovAktif) return;
+        sovAktif = false;
+        ana.removeCallbacks(sovKare);
+        if (web != null) {
+            web.animate().cancel();
+            web.setRotation(0f);
+        }
+        if (yerineKoy && balon != null) {
+            balonAyar.x = sovX0;
+            balonAyar.y = sovY0;
+            try {
+                pencereler.updateViewLayout(balon, balonAyar);
+            } catch (RuntimeException ignore) {
+            }
+            if (yazi.getVisibility() == View.VISIBLE) balonYerlestir();
+        }
+    }
     private String muzikSarki = "";
     private long muzikEfektZamani;
 
@@ -222,14 +307,18 @@ public class SahraService extends Service {
         public void run() {
             ana.postDelayed(this, 3000);
             boolean dansAcik = ayar("muzikDans", true), baslikAcik = ayar("muzikBaslik", true), efektAcik = ayar("muzikEfekt", true);
-            String[] m = dansAcik || baslikAcik || efektAcik ? caliyor() : null;
+            boolean modAcik = ayar("muzikModu", false);
+            String[] m = dansAcik || baslikAcik || efektAcik || modAcik ? caliyor() : null;
             String kip = "";
             Muzik.Hava hava = Muzik.Hava.ORTA;
             if (m != null) {
                 hava = Muzik.sinifla(m[0], m[1], m[2], m[3]);
                 // Sahra dinlerken ya da konuşurken dans etmez
                 if (dansAcik && !konusuyor && !dinliyor) kip = Muzik.dans(hava);
+                if (modAcik && !konusuyor && !dinliyor && System.currentTimeMillis() > sovDurak) kip = "sov";
             }
+            if (kip.equals("sov")) sovBaslat();
+            else sovBitir(true);
             if (!kip.equals(muzikKipi)) {
                 muzikKipi = kip;
                 web.evaluateJavascript("window.robotDans&&robotDans(" + JSONObject.quote(kip) + ")", null);
@@ -438,6 +527,7 @@ public class SahraService extends Service {
         calisiyor = false;
         ana.removeCallbacksAndMessages(null);
         odakBitir();
+        sovBitir(false);
         BildirimService.dinleyen = null;
         Hafiza.temizle();
         if (motor != null) motor.kapat();
@@ -685,6 +775,10 @@ public class SahraService extends Service {
         public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    if (sovAktif) {
+                        sovDurak = System.currentTimeMillis() + 20000;
+                        sovBitir(true);
+                    }
                     ilkX = e.getRawX();
                     ilkY = e.getRawY();
                     bas = balonAyar.x;
@@ -1422,9 +1516,9 @@ public class SahraService extends Service {
             case MUZIK_GOSTERI: {
                 String[] p = k.metin.split(":");
                 boolean ac = p[1].equals("ac");
-                String anahtar = p[0].equals("dans") ? "muzikDans" : p[0].equals("baslik") ? "muzikBaslik" : "muzikEfekt";
+                String anahtar = p[0].equals("dans") ? "muzikDans" : p[0].equals("baslik") ? "muzikBaslik" : p[0].equals("mod") ? "muzikModu" : "muzikEfekt";
                 Ayar.al(this).edit().putBoolean(anahtar, ac).apply();
-                String ad = p[0].equals("dans") ? "dansı" : p[0].equals("baslik") ? "şarkı adını" : "müzik efektini";
+                String ad = p[0].equals("dans") ? "dansı" : p[0].equals("baslik") ? "şarkı adını" : p[0].equals("mod") ? "müzik modunu" : "müzik efektini";
                 cevap = (ac ? "Açtım " : "Kapattım ") + Ayar.hitap(this) + ", " + ad + ".";
                 break;
             }

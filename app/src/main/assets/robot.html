@@ -87,6 +87,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;-webkit-ta
 @keyframes gbdansh{0%{transform:translate(-5px,2px) rotate(-9deg)}50%{transform:translate(0,-7px) rotate(0)}100%{transform:translate(5px,2px) rotate(9deg)}}
 @keyframes gbdanso{0%{transform:translate(-4px,1px) rotate(-6deg)}100%{transform:translate(4px,-3px) rotate(6deg)}}
 @keyframes gbdansy{0%{transform:translate(-3px,0) rotate(-4deg)}100%{transform:translate(3px,-2px) rotate(4deg)}}
+@keyframes gbsovdon{to{transform:rotate(360deg)}}
+@keyframes gbsovtakla{0%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-12px) rotateX(180deg)}100%{transform:translateY(0) rotateX(360deg)}}
+@keyframes gbsovzipla{0%,100%{transform:translateY(0) scale(1.05,.92)}50%{transform:translateY(-16px) scale(.94,1.08)}}
+@keyframes gbsovsalla{0%{transform:rotate(-14deg) translateX(-6px)}100%{transform:rotate(14deg) translateX(6px)}}
+#gbot.sov-don .bot{animation:gbsovdon .9s linear infinite}
+#gbot.sov-takla .bot{animation:gbsovtakla 1s ease-in-out infinite}
+#gbot.sov-zipla .bot{animation:gbsovzipla .42s ease-in-out infinite}
+@keyframes gbsovrap{0%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(7px) rotate(3deg)}100%{transform:translateY(0) rotate(-4deg)}}
+#gbot.sov-rap .bot{animation:gbsovrap .38s ease-in-out infinite}
+#gbot.sov-salla .bot{animation:gbsovsalla .3s ease-in-out infinite alternate}
 #gbot.dans-hizli .bot{animation:gbdansh .34s ease-in-out infinite alternate}
 #gbot.dans-orta .bot{animation:gbdanso .5s ease-in-out infinite alternate}
 #gbot.dans-yavas .bot{animation:gbdansy 1.1s ease-in-out infinite alternate}
@@ -216,10 +226,24 @@ function robotTepki(ad){
   eyes.style.transform='';
   tepkiZaman=setTimeout(function(){tepkiZaman=null;bot.classList.remove('sarhos');sabitle()},t[1]);
 }
-/* müzik dansı: hizli | orta | yavas | '' */
+/* müzik dansı: hizli | orta | yavas | sov | '' ; sov = müzik modu, hareketler sırayla döner */
+var sovZaman=null,sovSira=0;
+var SOV_HAREKET=['dans-hizli','sov-don','dans-orta','sov-takla','dans-hizli','sov-zipla','dans-yavas','sov-salla','sov-rap'];
+var SOV_GOZ=['ex-music','ex-star','ex-heart','ex-happy','ex-music','ex-wink','ex-cool'];
+function sovTemizle(){
+  clearInterval(sovZaman);sovZaman=null;
+  SOV_HAREKET.concat(SOV_GOZ).forEach(function(c){bot.classList.remove(c)});
+}
+function sovAdim(){
+  SOV_HAREKET.concat(SOV_GOZ).forEach(function(c){bot.classList.remove(c)});
+  bot.classList.add(SOV_HAREKET[sovSira%SOV_HAREKET.length],SOV_GOZ[sovSira%SOV_GOZ.length]);
+  sovSira++;
+}
 function robotDans(m){
   bot.classList.remove('dans-hizli','dans-orta','dans-yavas','ex-music');
-  if(m){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();bot.classList.add('dans-'+m,'ex-music')}
+  sovTemizle();
+  if(m==='sov'){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();sovAdim();sovZaman=setInterval(sovAdim,1800)}
+  else if(m){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();bot.classList.add('dans-'+m,'ex-music')}
   else sabitle();
 }
 function robot(state,color,yeniKip){

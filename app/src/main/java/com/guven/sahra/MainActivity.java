@@ -835,10 +835,11 @@ public class MainActivity extends Activity {
                 + "tutmayabilir. Ritme birebir uymaz. Sahra dinlerken ya da konuşurken dans etmez.");
         dikkat(BildirimService.erisimVar(this) ? "Şarkı adı için bildirim erişimi açık."
                 : "Bildirim erişimi kapalı: dans yine çalışır ama şarkı adı görünmez. Bildirim okuma bölümünden açabilirsiniz.");
-        soyleyin("Dansı kapat", "Dans et", "Şarkı adını kapat", "Müzik efektini kapat");
+        soyleyin("Müzik modunu aç", "Müzik modunu kapat", "Dansı kapat", "Dans et", "Şarkı adını kapat", "Müzik efektini kapat");
         anahtar("Dans", "", "muzikDans", true);
         anahtar("Şarkı adı", "Başlık ve sanatçı robotun gözlerinde kayar. Telefonda kalır, hiçbir yere gönderilmez.", "muzikBaslik", true);
         anahtar("Ekran efekti", "Hareketli şarkıda notalar, ağır şarkıda kalpler, arabesk ve duygusal şarkıda yavaşça düşen kırık kalpler.", "muzikEfekt", true);
+        anahtar("Müzik modu", "Müzik çalarken robot ekranda süzülür, zıplar, döner; tüm figürlerini ve el kol hareketlerini sırayla gösterir. Robota dokununca 20 sn durur.", "muzikModu", false);
     }
 
     private void uygulamaKarti() {

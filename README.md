@@ -23,6 +23,8 @@ tam ekran her oynatıcıda çalışmaz.
 Müzik çalarken robot dans eder (iki görünümde de), şarkı adını gözlerinde gösterir ve ekranda efekt oynatır: hareketli şarkıda notalar,
 ağır şarkıda kalpler, arabesk ve duygusal şarkıda yavaşça düşen kırık kalpler. Üçü ayrı ayrı açılıp kapanır (ayarlar ya da
 "dansı kapat", "şarkı adını kapat", "müzik efektini kapat", "dans et"). Şarkı adı için bildirim erişimi gerekir.
+
+**Müzik modu** (ayrı anahtar, varsayılan kapalı; "müzik modunu aç/kapat"): müzik çalarken robot ekranda süzülür, zıplaya zıplaya gezer, arada tam tur döner; Sahra 1 tüm pozlarını (el-kol hareketleri), hareketlerini ve gözlerini sırayla gösterir, arada baş sallayıp "rap yapar" gibi ritimli el-kol hareketleri yapar; ekranda bir noktadan diğerine kayarak yer değiştirir. Robota dokununca 20 sn durur ve eski yerine döner. Vuruşa gerçek zamanlı uyum yoktur.
 Tür bilgisi çoğu zaman gelmez; hız ve efekt ad ve albümdeki kelimelerden tahmin edilir. Ritme birebir uymaz. Şarkı sözü gösterilmez.
 
 ## Ekran analizi ve uygulama hafızası
