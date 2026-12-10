@@ -127,6 +127,8 @@ public final class Kumanda {
             int n = numara(m.group(1));
             if (n > 0) return new Istek(Tur.NUM_DOKUN, "", s, n);
         }
+        int rn = gevsekNumara(s);
+        if (rn > 0) return new Istek(Tur.NUM_DOKUN, "", s, rn);
         // Yazı kutusuna dokun, kutuya yaz (istenirse gönder), ikon/düğmeye bas
         if (s.matches(KUTU_SOZU)) return new Istek(Tur.KUTU, "", s);
         m = KUTUYA_YAZ.matcher(s);
@@ -156,6 +158,48 @@ public final class Kumanda {
     private static final Pattern NUM_DOKUN = Pattern.compile("^" + NUM + "\\W*(?:numara\\w*|[a-z]{1,6})?\\W*(?:ye |ya |e |a |ne |na )?(?:dokun|tikla|bas|ac|sec)$");
     private static final Pattern NUM_YAZ = Pattern.compile("^" + NUM + "\\W*(?:numara\\w*|[a-z]{1,6})?\\W*(?:kutusuna |kutuya |alana |yere )?(.{1,200}?) yaz(?: ve (git|gonder|ara|enter))?$");
     private static final Pattern IZGARA_DOKUN = Pattern.compile("^([a-f])\\W*(\\d{1,2})\\W*(?:ye |ya |e |a )?(?:dokun|tikla|bas)$");
+
+    private static final String[] SAYI_SOZ = {"yirmi", "dokuz", "sekiz", "yedi", "alti", "bes", "dort", "uc", "iki", "bir", "on"};
+    private static final int[] SAYI_DEG = {20, 9, 8, 7, 6, 5, 4, 3, 2, 1, 10};
+    private static final String[] SIRA_SOZ = {"birinci", "ikinci", "ucuncu", "dorduncu", "besinci", "altinci", "yedinci", "sekizinci", "dokuzuncu", "onuncu"};
+
+    /**
+     * "2 ye dokun", "ikiye dokunsana", "ikinciye tıkla", "2 numaralıya bas" gibi ses tanımanın bozabildiği
+     * numara sözlerini toleranslı çözer. Kısa cümle, bir sayı sözcüğü ve bir dokunma fiili aranır.
+     */
+    static int gevsekNumara(String s) {
+        String[] t = s.split(" +");
+        if (t.length < 2 || t.length > 5) return 0;
+        if (s.matches(".*\\b(saniye|sn|dakika|dk|yaz|ara|kategori|alarm|hatirlat)\\b.*")) return 0;
+        int sayi = 0;
+        boolean fiil = false;
+        for (String k : t) {
+            if (k.matches("(dokun|tikla|bas|sec|ac|git|gir)\\w*")) {
+                fiil = true;
+                continue;
+            }
+            if (k.matches("(?:ye|ya|e|a|ne|na|nin|nun|numara\\w*|no|olan|lu|li|ki)")) continue;
+            if (k.matches("\\d{1,2}[a-z]{0,6}")) {
+                sayi = Integer.parseInt(k.replaceAll("[a-z]+$", ""));
+                continue;
+            }
+            boolean bulundu = false;
+            for (int i = 0; i < SIRA_SOZ.length && !bulundu; i++) {
+                if (k.startsWith(SIRA_SOZ[i]) && k.length() - SIRA_SOZ[i].length() <= 3) {
+                    sayi = i + 1;
+                    bulundu = true;
+                }
+            }
+            for (int i = 0; i < SAYI_SOZ.length && !bulundu; i++) {
+                if (k.startsWith(SAYI_SOZ[i]) && k.length() - SAYI_SOZ[i].length() <= 4) {
+                    sayi = SAYI_DEG[i];
+                    bulundu = true;
+                }
+            }
+            if (!bulundu) return 0;
+        }
+        return fiil && sayi > 0 ? sayi : 0;
+    }
 
     static int numara(String t) {
         if (t == null) return 0;

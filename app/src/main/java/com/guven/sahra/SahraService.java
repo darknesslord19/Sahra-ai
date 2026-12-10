@@ -1449,7 +1449,8 @@ public class SahraService extends Service {
         public void run() {
             if (izgara == null || !izgara.acik()) return;
             EkranService e = EkranService.acik;
-            if (e == null || !numaraPaket.equals(e.hedefPaket())) {
+            String suAnki = e == null ? "" : e.hedefPaket();
+            if (e == null || (!suAnki.isEmpty() && !numaraPaket.equals(suAnki))) {
                 izgaraKapat();
                 return;
             }
@@ -1485,8 +1486,13 @@ public class SahraService extends Service {
 
     private void numaraIsle(Kumanda.Istek i, EkranService e) {
         if (numaralar.isEmpty() || !numaraPaket.equals(e.hedefPaket())) {
-            kumandaBildir("Önce \"ekranı numarala\" deyin.");
-            return;
+            // Numaralar kaybolduysa ekran yeniden taranır; aynı ekranda numaralar öncekiyle aynı sırada çıkar
+            numaralar = e.ogeleriTara();
+            numaraPaket = e.hedefPaket();
+            if (numaralar.isEmpty()) {
+                kumandaBildir("Ekranda numaralanacak öğe bulamadım. \"Izgarayı aç\" deyip \"C4'e dokun\" diyebilirsiniz.");
+                return;
+            }
         }
         if (i.sayi < 1 || i.sayi > numaralar.size()) {
             kumandaBildir("Numara 1 ile " + numaralar.size() + " arasında olmalı.");

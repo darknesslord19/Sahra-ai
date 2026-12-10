@@ -353,6 +353,9 @@ public class KomutTest {
                 && Kumanda.coz("ızgarayı aç").tur == Kumanda.Tur.IZGARA_AC, "ızgara komutları");
         kos(Kumanda.coz("7'ye dokun").tur == Kumanda.Tur.NUM_DOKUN && Kumanda.coz("7'ye dokun").sayi == 7
                 && Kumanda.coz("yedi numaraya bas").sayi == 7 && Kumanda.coz("12 dokun").sayi == 12, "numaraya dokun");
+        kos(Kumanda.coz("2 ye dokun").sayi == 2 && Kumanda.coz("ikiye dokunsana").sayi == 2 && Kumanda.coz("ikinciye tıkla").sayi == 2
+                && Kumanda.coz("iki ye dokun").sayi == 2 && Kumanda.coz("2 numaralıya bas").sayi == 2 && Kumanda.coz("üçe dokun").sayi == 3
+                && Kumanda.coz("beşe bas").sayi == 5 && Kumanda.coz("on saniye geri").tur == Kumanda.Tur.GERI_SAR, "gevşek numara");
         Kumanda.Istek ny = Kumanda.coz("3'e film sitesi yaz ve git");
         kos(ny != null && ny.tur == Kumanda.Tur.NUM_YAZ && ny.sayi == 3 && ny.ad.equals("film sitesi") && ny.gonder
                 && !Kumanda.coz("3'e film sitesi yaz").gonder && Kumanda.coz("kutuya film yaz").tur == Kumanda.Tur.YAZ_KUTU, "numaraya yaz");
