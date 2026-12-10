@@ -97,6 +97,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;-webkit-ta
 @keyframes gbsovrap{0%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(7px) rotate(3deg)}100%{transform:translateY(0) rotate(-4deg)}}
 #gbot.sov-rap .bot{animation:gbsovrap .38s ease-in-out infinite}
 #gbot.sov-salla .bot{animation:gbsovsalla .3s ease-in-out infinite alternate}
+@keyframes gbvura{0%{transform:translate(-8px,-14px) rotate(-12deg) scale(1.08)}100%{transform:translate(0,0) rotate(0) scale(1)}}
+@keyframes gbvurb{0%{transform:translate(8px,-14px) rotate(12deg) scale(1.08)}100%{transform:translate(0,0) rotate(0) scale(1)}}
+@keyframes gbvurc{0%{transform:translateY(-18px) scale(.92,1.14)}60%{transform:translateY(2px) scale(1.1,.9)}100%{transform:none}}
+@keyframes gbvurd{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(0) rotate(360deg)}}
+#gbot.vur-a .bot{animation:gbvura .32s ease-out}
+#gbot.vur-b .bot{animation:gbvurb .32s ease-out}
+#gbot.vur-c .bot{animation:gbvurc .36s ease-out}
+#gbot.vur-don .bot{animation:gbvurd .6s ease-in-out}
 #gbot.dans-hizli .bot{animation:gbdansh .34s ease-in-out infinite alternate}
 #gbot.dans-orta .bot{animation:gbdanso .5s ease-in-out infinite alternate}
 #gbot.dans-yavas .bot{animation:gbdansy 1.1s ease-in-out infinite alternate}
@@ -239,10 +247,21 @@ function sovAdim(){
   bot.classList.add(SOV_HAREKET[sovSira%SOV_HAREKET.length],SOV_GOZ[sovSira%SOV_GOZ.length]);
   sovSira++;
 }
+/* müzik modu 2: her vuruşta bir kez oynayan hareket */
+var vurN=0,VUR_GOZ=['ex-music','ex-happy','ex-heart','ex-wink','ex-star','ex-cool'];
+function robotVurus(n,g){
+  if(!bot.classList.contains('ritim'))return;
+  vurN=n;
+  ['vur-a','vur-b','vur-c','vur-don'].forEach(function(c){bot.classList.remove(c)});
+  VUR_GOZ.forEach(function(c){bot.classList.remove(c)});
+  void bot.offsetWidth;
+  bot.classList.add(n%8===0?'vur-don':['vur-a','vur-b','vur-c','vur-b'][n%4],VUR_GOZ[n%VUR_GOZ.length]);
+}
 function robotDans(m){
-  bot.classList.remove('dans-hizli','dans-orta','dans-yavas','ex-music');
+  bot.classList.remove('dans-hizli','dans-orta','dans-yavas','ex-music','ritim','vur-a','vur-b','vur-c','vur-don');
   sovTemizle();
-  if(m==='sov'){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();sovAdim();sovZaman=setInterval(sovAdim,1800)}
+  if(m==='ritim'){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();bot.classList.add('ritim','ex-music')}
+  else if(m==='sov'){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();sovAdim();sovZaman=setInterval(sovAdim,1800)}
   else if(m){clearTimeout(tepkiZaman);tepkiZaman=null;clearInterval(tekrar);temizle();bot.classList.add('dans-'+m,'ex-music')}
   else sabitle();
 }

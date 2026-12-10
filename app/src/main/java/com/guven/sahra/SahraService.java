@@ -191,6 +191,14 @@ public class SahraService extends Service {
     private String muzikKipi = "";
     // Müzik modu: robot ekranda süzülür, zıplar, döner
     private boolean sovAktif;
+    private boolean sovRitim;
+    private android.media.audiofx.Visualizer vis;
+    private Ritim ritim = new Ritim();
+    private long visBasla;
+    private long sonVurusMs;
+    private int vurusSayisi;
+    private int sonDonusVurus = -1;
+    private double vurusGucu;
     private long sovDurak;
     private long sovBas;
     private long sovDonus;
@@ -207,15 +215,17 @@ public class SahraService extends Service {
             double ay = Math.max(0, d.heightPixels - balonAyar.height) * 0.30;
             double cy = Math.max(0, d.heightPixels - balonAyar.height) * 0.50;
             // her ~5 sn'de rastgele yeni bir noktaya hızla kayar, aralarda süzülür
-            long dilim = (long) (t / 5.0);
-            double f = t / 5.0 - dilim;
+            long simdi0 = android.os.SystemClock.uptimeMillis();
+            double faz = Math.min(1.0, (simdi0 - sonVurusMs) / 450.0);
+            long dilim = sovRitim ? vurusSayisi / 8 : (long) (t / 5.0);
+            double f = sovRitim ? ((vurusSayisi % 8) + faz) / 8.0 : t / 5.0 - dilim;
             double a = sovNokta(dilim), b = sovNokta(dilim + 1);
             double e = f < 0.35 ? f / 0.35 : 1.0;
             e = e * e * (3 - 2 * e);
             double px = a + (b - a) * e;
             double py = sovNokta(dilim + 100) + (sovNokta(dilim + 101) - sovNokta(dilim + 100)) * e;
             double x = ax + ax * 0.95 * (px * 2 - 1) + ax * 0.12 * Math.sin(t * 1.7);
-            double sicra = Math.abs(Math.sin(t * 3.1)) * dp(46);
+            double sicra = sovRitim ? 4 * faz * (1 - faz) * dp(30 + (int) (40 * vurusGucu)) : Math.abs(Math.sin(t * 3.1)) * dp(46);
             double y = cy + ay * (py * 2 - 1) * 1.6 - sicra + ay * 0.2 * Math.sin(t * 0.8);
             balonAyar.x = (int) Math.max(0, Math.min(x, d.widthPixels - balonAyar.width));
             balonAyar.y = (int) Math.max(0, Math.min(y, d.heightPixels - balonAyar.height));
@@ -223,11 +233,22 @@ public class SahraService extends Service {
                 pencereler.updateViewLayout(balon, balonAyar);
             } catch (RuntimeException ignore) {
                 sovBitir(false);
+        ritimBitir();
                 return;
             }
             if (yazi.getVisibility() == View.VISIBLE) balonYerlestir();
             long simdi = System.currentTimeMillis();
-            if (simdi - sovDonus > 9000) {
+            if (sovRitim) {
+                if (vurusSayisi > 0 && vurusSayisi % 8 == 0 && sonDonusVurus != vurusSayisi) {
+                    sonDonusVurus = vurusSayisi;
+                    web.animate().rotation(360f).setDuration(Math.max(500, Math.min(1400, ritim.tempo() > 0 ? 120000L / ritim.tempo() : 900))).withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            web.setRotation(0f);
+                        }
+                    }).start();
+                }
+            } else if (simdi - sovDonus > 9000) {
                 sovDonus = simdi;
                 web.animate().rotation(360f).setDuration(1100).withEndAction(new Runnable() {
                     @Override
@@ -245,6 +266,58 @@ public class SahraService extends Service {
         return v - Math.floor(v);
     }
 
+    /** Ses çıkışının bas bandını dinleyip vuruş bulur (Mod 2). Yalnızca ses seviyesi bilgisi okunur, kaydedilmez. */
+    private boolean ritimBaslat() {
+        if (vis != null) return true;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
+        try {
+            android.media.audiofx.Visualizer v = new android.media.audiofx.Visualizer(0);
+            v.setEnabled(false);
+            v.setCaptureSize(Math.min(1024, android.media.audiofx.Visualizer.getCaptureSizeRange()[1]));
+            v.setDataCaptureListener(new android.media.audiofx.Visualizer.OnDataCaptureListener() {
+                @Override
+                public void onWaveFormDataCapture(android.media.audiofx.Visualizer vz, byte[] w, int hz) {
+                }
+
+                @Override
+                public void onFftDataCapture(android.media.audiofx.Visualizer vz, byte[] fft, int mhz) {
+                    long ms = android.os.SystemClock.uptimeMillis();
+                    double g = ritim.ekle(ms, Ritim.bas(fft, mhz / 1000));
+                    if (g > 0) vurus(ms, g);
+                }
+            }, Math.min(android.media.audiofx.Visualizer.getMaxCaptureRate(), 25000), false, true);
+            v.setEnabled(true);
+            vis = v;
+            visBasla = android.os.SystemClock.uptimeMillis();
+            ritim = new Ritim();
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private void ritimBitir() {
+        if (vis == null) return;
+        try {
+            vis.setEnabled(false);
+            vis.release();
+        } catch (RuntimeException ignore) {
+        }
+        vis = null;
+    }
+
+    private void vurus(long ms, double g) {
+        sonVurusMs = ms;
+        vurusSayisi++;
+        vurusGucu = g;
+        if (!sovRitim) return;
+        web.evaluateJavascript("window.robotVurus&&robotVurus(" + vurusSayisi + "," + g + ")", null);
+        float b = 1f + (float) (0.10 + 0.14 * g);
+        web.setScaleX(b);
+        web.setScaleY(b);
+        web.animate().scaleX(1f).scaleY(1f).setDuration(200).start();
+    }
+
     private void sovBaslat() {
         if (sovAktif) return;
         sovAktif = true;
@@ -259,10 +332,13 @@ public class SahraService extends Service {
     private void sovBitir(boolean yerineKoy) {
         if (!sovAktif) return;
         sovAktif = false;
+        sovRitim = false;
         ana.removeCallbacks(sovKare);
         if (web != null) {
             web.animate().cancel();
             web.setRotation(0f);
+            web.setScaleX(1f);
+            web.setScaleY(1f);
         }
         if (yerineKoy && balon != null) {
             balonAyar.x = sovX0;
@@ -315,9 +391,18 @@ public class SahraService extends Service {
                 hava = Muzik.sinifla(m[0], m[1], m[2], m[3]);
                 // Sahra dinlerken ya da konuşurken dans etmez
                 if (dansAcik && !konusuyor && !dinliyor) kip = Muzik.dans(hava);
-                if (modAcik && !konusuyor && !dinliyor && System.currentTimeMillis() > sovDurak) kip = "sov";
+                if (modAcik && !konusuyor && !dinliyor && System.currentTimeMillis() > sovDurak) {
+                    kip = "sov";
+                    // Mod 2: vuruş algılanıyorsa ritme göre, algılanmıyorsa Mod 1
+                    if (ayar("muzikRitim", false) && ritimBaslat()) {
+                        long su = android.os.SystemClock.uptimeMillis();
+                        if (su - sonVurusMs < 3500 || su - visBasla < 6000) kip = "ritim";
+                    }
+                }
             }
-            if (kip.equals("sov")) sovBaslat();
+            if (!(modAcik && ayar("muzikRitim", false) && m != null)) ritimBitir();
+            sovRitim = kip.equals("ritim");
+            if (kip.equals("sov") || kip.equals("ritim")) sovBaslat();
             else sovBitir(true);
             if (!kip.equals(muzikKipi)) {
                 muzikKipi = kip;
@@ -1516,6 +1601,11 @@ public class SahraService extends Service {
             case MUZIK_GOSTERI: {
                 String[] p = k.metin.split(":");
                 boolean ac = p[1].equals("ac");
+                if (p[0].equals("ritim")) {
+                    Ayar.al(this).edit().putBoolean("muzikRitim", p[1].equals("ac")).putBoolean("muzikModu", true).apply();
+                    cevap = (p[1].equals("ac") ? "Ritim moduna geçtim " : "Mod 1'e döndüm ") + Ayar.hitap(this) + ".";
+                    break;
+                }
                 String anahtar = p[0].equals("dans") ? "muzikDans" : p[0].equals("baslik") ? "muzikBaslik" : p[0].equals("mod") ? "muzikModu" : "muzikEfekt";
                 Ayar.al(this).edit().putBoolean(anahtar, ac).apply();
                 String ad = p[0].equals("dans") ? "dansı" : p[0].equals("baslik") ? "şarkı adını" : p[0].equals("mod") ? "müzik modunu" : "müzik efektini";

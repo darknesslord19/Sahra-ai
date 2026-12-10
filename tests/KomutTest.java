@@ -1,3 +1,4 @@
+import com.guven.sahra.Ritim;
 import com.guven.sahra.Muzik;
 import com.guven.sahra.Analiz;
 import com.guven.sahra.Kumanda;
@@ -207,6 +208,27 @@ public class KomutTest {
         kos(Secim.kisaAd("Dağ Yolu Dağ Yolu").equals("Dağ Yolu") && Secim.kisaAd("Dağ Yolu").equals("Dağ Yolu"), "kısa ad");
     }
 
+    static void ritimTestleri() {
+        // 120 BPM (500 ms), 50 ms kare: vuruş karesinde yüksek enerji
+        Ritim r = new Ritim();
+        int vurus = 0;
+        long sonMs = 0;
+        for (int i = 0; i < 200; i++) {
+            long ms = i * 50L;
+            double e = (i % 10 == 0) ? 100 : (i % 10 == 1 ? 40 : 10);
+            if (r.ekle(ms, e) > 0) vurus++;
+            sonMs = ms;
+        }
+        kos(vurus >= 17 && vurus <= 21, "ritim vuruş sayısı " + vurus);
+        kos(Math.abs(r.tempo() - 120) <= 6, "ritim tempo " + r.tempo());
+        // sabit gürültüde vuruş yok
+        Ritim g = new Ritim();
+        int yanlis = 0;
+        for (int i = 0; i < 200; i++) if (g.ekle(i * 50L, 20 + (i % 3 == 0 ? 1 : 0)) > 0) yanlis++;
+        kos(yanlis == 0, "sabit sesde vuruş yok " + yanlis);
+        kos(Ritim.bas(new byte[0], 44100) == 0, "boş fft");
+    }
+
     static void kumandaBekle(String cumle, String beklenen) {
         Kumanda.Istek i = Kumanda.coz(cumle);
         String g = i == null ? "yok" : i.tur + (i.ad.isEmpty() ? "" : "|" + i.ad);
@@ -329,6 +351,7 @@ public class KomutTest {
                 && Komut.coz("müzik efektini kapat").metin.equals("efekt:kapat") && Komut.coz("müziği kapat").tur != Komut.Tur.MUZIK_GOSTERI, "müzik komutları");
         kos(Komut.coz("müzik modunu aç").metin.equals("mod:ac") && Komut.coz("müzik modunu kapat").metin.equals("mod:kapat")
                 , "müzik modu komutları");
+        kos(Komut.coz("ritim modunu aç").metin.equals("ritim:ac") && Komut.coz("müzik modu 2").metin.equals("ritim:ac") && Komut.coz("müzik modu 1").metin.equals("ritim:kapat"), "ritim modu komutları");
     }
 
     public static void main(String[] a) {
@@ -652,6 +675,7 @@ public class KomutTest {
         ogrenmeTestleri();
         analizTestleri();
         muzikTestleri();
+        ritimTestleri();
         System.out.println(hata == 0 ? "Tüm komut testleri geçti" : hata + " hata");
         if (hata > 0) System.exit(1);
     }

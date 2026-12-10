@@ -295,6 +295,12 @@ function neOynasin(){
  if(tepki&&T<tepki.bit){const x=TEPKILER[tepki.ad];return{goz:x[1],poz:x[2],hareket:x[3]}}
  tepki=null;
  /* müzik dansı: dinleme ve konuşma bunu keser */
+ if(S.dans==='ritim'&&!dinle&&!S.konusuyor){
+  /* müzik modu 2: her vuruşta yeni poz, 4 vuruşta bir yeni hareket, 8 vuruşta bir dönüş */
+  const rp=['boks','yumruk','sagagoster','solagoster','davul','dalga','kos','kanat','sevinc','zafer','beni','yukari','alkis','kalp','dans','selam','selamsol','ikiselam'].filter(x=>POZLAR.some(y=>y[0]===x));
+  const n=S.vN|0,hm=['zipla','dansg','zipla','salin','zipla','evet'];
+  const ps8=n%8===0&&n>0;
+  return{goz:n%8===0?'star':n%2?'music':'happy',poz:rp[(n*5)%rp.length],hareket:ps8?'topac':hm[Math.floor(n/4)%hm.length]}}
  if(S.dans==='sov'&&!dinle&&!S.konusuyor){
   /* müzik modu: tüm hareket, poz ve gözler sırayla döner */
   const ps=POZLAR.map(x=>x[0]).filter(x=>x!=='oto'),hs=['zipla','dansg','salin','yuvarlan','topac','takla','gezinti','ucus','suzul','titre'],gs=['music','happy','star','heart','excited','wink','cool','laugh'];
@@ -384,7 +390,8 @@ window.robotTepki=function(ad){const x=TEPKILER[ad];if(!x)return;
  /* süren baş dönmesini küçük tepkiler kesmez */
  if(tepki&&T<tepki.bit&&tepki.ad==='don'&&ad!=='don')return;
  yazi='';tepki={ad,bit:T+x[0]};tepkiBas=T};
-window.robotDans=function(m){S.dans=/^(hizli|orta|yavas|sov)$/.test(m)?m:''};
+window.robotDans=function(m){S.dans=/^(hizli|orta|yavas|sov|ritim)$/.test(m)?m:''};
+window.robotVurus=function(n,g){S.vN=n|0;S.vG=+g||0};
 window.robotSurukle=function(v){surukle=Math.max(-1,Math.min(1,+v||0));surukleAn=T};
 
 window.robotHazir=false;
