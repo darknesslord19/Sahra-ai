@@ -12,7 +12,7 @@ public final class Kumanda {
     public enum Tur {
         BASLAT, CIK, ILERI, ONCEKI, ALT_SATIR, UST_SATIR, SEC, OYNAT, DURDUR, GERI,
         KAYDIR_ASAGI, KAYDIR_YUKARI, ILERI_SAR, GERI_SAR, SES_AC, SES_ARTIR, SES_AZALT, SES_KAPAT,
-        TAM_EKRAN, KATEGORILER, KATEGORI, ANA_EKRAN
+        TAM_EKRAN, KATEGORILER, KATEGORI, ANA_EKRAN, ARA
     }
 
     public static final class Istek {
@@ -21,11 +21,18 @@ public final class Kumanda {
         public final String ad;
         /** Söylenen yalın cümle (sadeleştirilmiş). */
         public final String soz;
+        /** ILERI_SAR / GERI_SAR için saniye; belirtilmediyse 0. */
+        public final int sayi;
 
         private Istek(Tur tur, String ad, String soz) {
+            this(tur, ad, soz, 0);
+        }
+
+        private Istek(Tur tur, String ad, String soz, int sayi) {
             this.tur = tur;
             this.ad = ad;
             this.soz = soz;
+            this.sayi = sayi;
         }
     }
 
@@ -75,7 +82,47 @@ public final class Kumanda {
         }
         Matcher m = KATEGORI.matcher(s);
         if (m.find()) return new Istek(Tur.KATEGORI, ham.substring(0, m.end(1)), s);
+        // Belirli saniye sarma: "30 saniye ileri sar", "on saniye geri", "bir dakika ileri al"
+        m = SAR.matcher(s);
+        if (m.find()) {
+            int sn = sure(m.group(1) != null ? m.group(1) : m.group(4), m.group(2) != null ? m.group(2) : m.group(5));
+            boolean ileri = (m.group(3) != null ? m.group(3) : m.group(6)).equals("ileri");
+            if (sn > 0) return new Istek(ileri ? Tur.ILERI_SAR : Tur.GERI_SAR, "", s, sn);
+        }
+        // Uygulamanın içinde arama: "ara kedi videolari", "arama kutusuna kedi yaz", "kedi diye ara"
+        m = ARAMA.matcher(s);
+        if (m.find()) {
+            String q = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
+            // özgün yazım korunur: sade metnin kelime konumuna denk gelen kısmı ham cümleden alınır
+            String orijinal = orijinalKisim(ham, s, q);
+            if (!orijinal.isEmpty()) return new Istek(Tur.ARA, orijinal, s);
+        }
         return null;
+    }
+
+    private static final String SAYI = "(\\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|on bes|yirmi|otuz|kirk|kirk bes|elli|altmis)";
+    private static final Pattern SAR = Pattern.compile("^(?:" + SAYI + " (saniye|sn|dakika|dk) (ileri|geri)(?: sar| al| git)?|(?:(?:" + SAYI + " (saniye|sn|dakika|dk)) )?(ileri|geri) (?:sar|al))$");
+    private static final Pattern ARAMA = Pattern.compile("^(?:(?:burada |bunda |uygulamada |icinde )?ara (.{2,60})|(?:arama kutusuna|aramaya|arama cubuguna) (.{2,60}?) yaz(?: ve ara)?|(.{2,60}?) diye ara)$");
+
+    private static String orijinalKisim(String ham, String sade, String q) {
+        if (q == null) return "";
+        int i = sade.indexOf(q);
+        if (i < 0 || ham.length() != sade.length()) return q.trim();
+        return ham.substring(i, i + q.length()).trim();
+    }
+
+    static int sure(String sayi, String birim) {
+        if (sayi == null) return 0;
+        int n;
+        if (sayi.matches("\\d+")) n = Integer.parseInt(sayi);
+        else {
+            String[] adlar = {"bir", "iki", "uc", "dort", "bes", "alti", "yedi", "sekiz", "dokuz", "on", "on bes", "yirmi", "otuz", "kirk", "kirk bes", "elli", "altmis"};
+            int[] deg = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 40, 45, 50, 60};
+            n = 0;
+            for (int i = 0; i < adlar.length; i++) if (adlar[i].equals(sayi)) n = deg[i];
+        }
+        if (birim != null && (birim.equals("dakika") || birim.equals("dk"))) n *= 60;
+        return Math.min(n, 600);
     }
 
     /**
@@ -84,6 +131,7 @@ public final class Kumanda {
      */
     public static boolean adsizOlur(Istek i) {
         return i != null && i.tur != Tur.BASLAT && i.tur != Tur.KATEGORI
+                && i.tur != Tur.GERI && i.tur != Tur.ANA_EKRAN && i.tur != Tur.CIK && i.tur != Tur.ARA && i.tur != Tur.SES_KAPAT
                 && !i.soz.matches("tamam|dur|gir|bitir|cik|devam|sag|sol|sessiz|sus");
     }
 

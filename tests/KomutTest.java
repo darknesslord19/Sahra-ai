@@ -333,7 +333,20 @@ public class KomutTest {
         java.util.List<String> d = java.util.Arrays.asList("Ara", "Sekmeler", "Bilinmez Şey");
         kos(Analiz.tahmin(d).contains("tarayıcı"), "tahmin");
         String o = Analiz.ozet("Chrome", "com nokta android nokta chrome", "web tarayıcısı", d, 1, 0, 1, 0, true);
-        kos(o.contains("Uygulama: Chrome") && o.contains("Paket adı:") && o.contains("Ara: arama yapar") && o.contains("1 tanesinin") && o.contains("1 dikey"), "özet");
+        kos(o.contains("Uygulama: Chrome") && o.contains("Paket adı:") && o.contains("Ara: arama yapar") && o.contains("Bilinmez Şey") && o.contains("1 dikey"), "özet");
+    }
+
+    static void saTestleri() {
+        kos(Kumanda.coz("30 saniye ileri sar").tur == Kumanda.Tur.ILERI_SAR && Kumanda.coz("30 saniye ileri sar").sayi == 30
+                && Kumanda.coz("on saniye geri").sayi == 10 && Kumanda.coz("bir dakika ileri al").sayi == 60
+                && Kumanda.coz("ileri sar").sayi == 0 && Kumanda.coz("geri sar").tur == Kumanda.Tur.GERI_SAR, "saniyeli sarma");
+        kos(Kumanda.coz("ara kedi videoları").tur == Kumanda.Tur.ARA && Kumanda.coz("ara kedi videoları").ad.equals("kedi videoları")
+                && Kumanda.coz("arama kutusuna tarkan yaz").ad.equals("tarkan") && Kumanda.coz("tarkan diye ara").ad.equals("tarkan")
+                && Kumanda.coz("Ali'yi ara") == null, "uygulama içi arama");
+        kos(!Kumanda.adsizOlur(Kumanda.coz("geri")) && !Kumanda.adsizOlur(Kumanda.coz("ana ekran")) && !Kumanda.adsizOlur(Kumanda.coz("ara kedi"))
+                && Kumanda.adsizOlur(Kumanda.coz("kaydır")), "adsız güvenlik");
+        String o = Analiz.ozet("X", "x", "", java.util.Arrays.asList("simge sağ üst", "simge sol üst"), 0, 0, 1, 0, false);
+        kos(o.contains("Adsız simge düğmeleri") && o.contains("sağ üst") && Analiz.kaydedilir("simge sol üst"), "simge özeti");
     }
 
     static void muzikTestleri() {
@@ -677,6 +690,7 @@ public class KomutTest {
         ogrenmeTestleri();
         analizTestleri();
         muzikTestleri();
+        saTestleri();
         ritimTestleri();
         System.out.println(hata == 0 ? "Tüm komut testleri geçti" : hata + " hata");
         if (hata > 0) System.exit(1);

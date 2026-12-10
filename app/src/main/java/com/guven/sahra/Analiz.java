@@ -116,6 +116,7 @@ public final class Analiz {
     public static boolean kaydedilir(String ad) {
         if (ad == null) return false;
         String s = ad.trim();
+        if (s.startsWith("simge ")) return true;
         if (s.length() < 2 || s.length() > 24 || s.split("\\s+").length > 3) return false;
         if (s.matches(".*[0-9@/:].*") || s.contains("http") || s.contains("www")) return false;
         // Yalnızca ne işe yaradığı bilinen etiketler; film adı, kişi adı gibi içerik girmez
@@ -151,16 +152,22 @@ public final class Analiz {
         else if (!tahmin.isEmpty()) s.append("Amacını sistem bildirmiyor; düğmelerine bakınca ").append(tahmin).append(".\n");
         else s.append("Amacını sistem bildirmiyor.\n");
         if (dugmeler.isEmpty()) {
-            s.append("Ekranda adı olan düğme bulamadım; uygulama düğmelerini erişilebilirliğe göstermiyor olabilir.\n");
+            s.append("Ekranda dokunulabilir düğme bulamadım; uygulama düğmelerini erişilebilirliğe göstermiyor olabilir. Bu durumda sayfayı oku, kaydır ve yazı alanı komutları yine çalışır.\n");
         } else {
             s.append("Ekrandaki düğmeler:");
             int bilinmeyen = 0;
+            List<String> simgeler = new ArrayList<String>(), digerleri = new ArrayList<String>();
             for (String d : dugmeler) {
                 String n = ne(d);
-                if (n.isEmpty()) bilinmeyen++;
-                else s.append("\n- ").append(d).append(": ").append(n);
+                if (d.startsWith("simge ")) simgeler.add(d.substring(6));
+                else if (n.isEmpty()) {
+                    bilinmeyen++;
+                    if (digerleri.size() < 8 && d.length() <= 30) digerleri.add(d);
+                } else s.append("\n- ").append(d).append(": ").append(n);
             }
-            if (bilinmeyen > 0) s.append("\nBunlardan ").append(bilinmeyen).append(" tanesinin ne yaptığını adından anlayamadım.");
+            if (!digerleri.isEmpty()) s.append("\nİşlevini adından çıkaramadığım düğmeler: ").append(String.join(", ", digerleri)).append(".");
+            else if (bilinmeyen > 0) s.append("\nBunlardan ").append(bilinmeyen).append(" tanesinin ne yaptığını adından anlayamadım.");
+            if (!simgeler.isEmpty()) s.append("\nAdsız simge düğmeleri (yerleri): ").append(String.join(", ", simgeler)).append(".");
             s.append("\n");
         }
         s.append("Kaydırma: ");

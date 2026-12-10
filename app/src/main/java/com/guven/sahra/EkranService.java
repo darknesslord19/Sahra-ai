@@ -278,6 +278,29 @@ public class EkranService extends AccessibilityService {
 
     private final List<String> adlar = new ArrayList<String>();
 
+    /** Dokunulabilir mi: tıklanabilir işaretli, tıklama eylemi olan ya da açma-kapama düğmesi. */
+    private static boolean etkilesimli(AccessibilityNodeInfo n) {
+        if (n.isClickable() || n.isCheckable()) return true;
+        for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
+            if (a.getId() == AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK.getId()) return true;
+        }
+        return false;
+    }
+
+    /** Adı olmayan simge düğmesine ekrandaki yerinden ad verir: "simge sağ üst". Devasa kapsayıcılar atlanır. */
+    private String simgeAdi(AccessibilityNodeInfo n) {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        if (r.isEmpty() || (long) r.width() * r.height() > (long) m.widthPixels * m.heightPixels / 5) return "";
+        float dp = m.density;
+        if (r.width() < 16 * dp || r.height() < 16 * dp) return "";
+        float x = r.centerX() / (float) m.widthPixels, y = r.centerY() / (float) m.heightPixels;
+        String yatay = x < 0.34f ? "sol" : x > 0.66f ? "sağ" : "orta";
+        String dikey = y < 0.2f ? "üst" : y > 0.8f ? "alt" : "orta";
+        return "simge " + (yatay.equals("orta") && dikey.equals("orta") ? "orta" : yatay + " " + dikey);
+    }
+
     private void taraDugum(AccessibilityNodeInfo n, Tarama t, int derinlik, int[] sayac) {
         if (n == null || derinlik > 90 || sayac[0]++ > 4000 || !n.isVisibleToUser()) return;
         if (n.isPassword()) return;
@@ -293,11 +316,12 @@ public class EkranService extends AccessibilityService {
         }
         if (dikey) t.dikey++;
         else if (yatay) t.yatay++;
-        if (n.isClickable() && !n.isEditable()
+        if (etkilesimli(n) && !n.isEditable()
                 && !String.valueOf(n.getViewIdResourceName()).startsWith("com.android.chrome:id/toolbar_container")) {
             StringBuilder ad = new StringBuilder(etiket(n));
             if (ad.length() == 0) altYazi(n, ad, 0);
             String s = Analiz.adVeId(ad.toString(), n.getViewIdResourceName());
+            if (s.isEmpty()) s = simgeAdi(n);
             if (!s.isEmpty()) adlar.add(s.length() > 60 ? s.substring(0, 60) : s);
         }
         for (int i = 0; i < n.getChildCount(); i++) taraDugum(n.getChild(i), t, derinlik + 1, sayac);
@@ -367,5 +391,150 @@ public class EkranService extends AccessibilityService {
         // Eylem denenip işlemediyse (liste başta ya da sonda olabilir) hafızadaki yol değiştirilmez
         if (alan == null) UygulamaBilgisi.kaydirmaSonucu(this, paket, "hareket", true);
         return "hareket";
+    }
+
+    interface Sonuc {
+        void bitti(String mesaj);
+    }
+
+    private static boolean aramaGibi(String t) {
+        String a = Komut.sade(t == null ? "" : t);
+        return a.matches(".*\\b(ara|arama|search|ara butonu)\\b.*") && !a.contains("sesli") && !a.contains("voice");
+    }
+
+    private static String kimlikAdi(AccessibilityNodeInfo n) {
+        String k = n.getViewIdResourceName();
+        return k == null ? "" : k.replaceFirst("^.*:id/", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private AccessibilityNodeInfo aramaKutusu() {
+        AccessibilityNodeInfo kok = hedefKok();
+        List<AccessibilityNodeInfo> l = new ArrayList<AccessibilityNodeInfo>();
+        kutuBul(kok, l, 0, new int[]{0});
+        AccessibilityNodeInfo ilk = null;
+        for (AccessibilityNodeInfo n : l) {
+            String ipucu = Build.VERSION.SDK_INT >= 26 ? String.valueOf(n.getHintText()) : "";
+            if (aramaGibi(ipucu) || aramaGibi(etiket(n)) || kimlikAdi(n).contains("search") || kimlikAdi(n).contains("query")) return n;
+            if (ilk == null) ilk = n;
+        }
+        return ilk;
+    }
+
+    private void kutuBul(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> l, int derinlik, int[] sayac) {
+        if (n == null || derinlik > 90 || sayac[0]++ > 4000) return;
+        if (n.isEditable() && n.isVisibleToUser() && !n.isPassword()
+                && !String.valueOf(n.getViewIdResourceName()).startsWith("com.android.chrome:id/url_bar")) l.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) kutuBul(n.getChild(i), l, derinlik + 1, sayac);
+    }
+
+    private AccessibilityNodeInfo aramaDugmesi(boolean gonder) {
+        AccessibilityNodeInfo kok = hedefKok();
+        List<AccessibilityNodeInfo> hepsi = new ArrayList<AccessibilityNodeInfo>();
+        topla(kok, hepsi, 0);
+        for (AccessibilityNodeInfo n : hepsi) {
+            if (n.isEditable() || n.isPassword()) continue;
+            String t = etiket(n);
+            String kimlik = kimlikAdi(n);
+            boolean uyar = aramaGibi(t) || kimlik.contains("search") && !kimlik.contains("voice") && !kimlik.contains("mic");
+            if (gonder) uyar |= Komut.sade(t).matches("(?:git|go|ara|search|gonder|tamam)");
+            if (!uyar) continue;
+            for (AccessibilityNodeInfo p = n; p != null; p = p.getParent()) {
+                if (etkilesimli(p)) return p;
+            }
+        }
+        return null;
+    }
+
+    /** Uygulamanın kendi arama kutusuna yazıp aratır. Sonuç, ana iş parçacığında bildirilir. */
+    void icindeAra(final String sorgu, final Sonuc sonuc) {
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        AccessibilityNodeInfo kutu = aramaKutusu();
+        if (kutu != null) {
+            yazVeGonder(kutu, sorgu, sonuc, h);
+            return;
+        }
+        final AccessibilityNodeInfo d = aramaDugmesi(false);
+        if (d == null) {
+            sonuc.bitti("Bu ekranda arama kutusu ya da arama düğmesi bulamadım.");
+            return;
+        }
+        dokun(d);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                AccessibilityNodeInfo k = aramaKutusu();
+                if (k == null) sonuc.bitti("Arama düğmesine dokundum ama yazı kutusu açılmadı.");
+                else yazVeGonder(k, sorgu, sonuc, h);
+            }
+        }, 900);
+    }
+
+    private void yazVeGonder(final AccessibilityNodeInfo kutu, final String sorgu, final Sonuc sonuc, final android.os.Handler h) {
+        kutu.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+        kutu.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                boolean yazildi = doldur(kutu, sorgu);
+                if (!yazildi) {
+                    sonuc.bitti("Arama kutusuna yazamadım.");
+                    return;
+                }
+                h.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        boolean gitti = false;
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            gitti = kutu.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+                        }
+                        if (!gitti) {
+                            AccessibilityNodeInfo d = aramaDugmesi(true);
+                            if (d != null) gitti = dokun(d);
+                        }
+                        sonuc.bitti(gitti ? "" : "Yazdım ama arama tuşuna basamadım; klavyedeki ara tuşuna basın.");
+                    }
+                }, 500);
+            }
+        }, 450);
+    }
+
+    /** Video alanının iki yanına art arda dokunarak ileri ya da geri sarar (çift dokunuş = 10 sn). */
+    boolean saniyeSar(boolean ileri, int saniye) {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        AccessibilityNodeInfo kok = hedefKok();
+        Rect r = new Rect(0, 0, m.widthPixels, m.heightPixels);
+        Rect video = kok == null ? null : videoAlani(kok, 0, new int[]{0});
+        if (video != null) r = video;
+        else if (m.heightPixels > m.widthPixels) r = new Rect(0, (int) (m.heightPixels * 0.12), m.widthPixels, (int) (m.heightPixels * 0.38));
+        float x = r.left + r.width() * (ileri ? 0.82f : 0.18f);
+        float y = r.centerY();
+        int sayi = Math.max(1, Math.min(8, Math.round(saniye / 10f)));
+        GestureDescription.Builder b = new GestureDescription.Builder();
+        long t = 0;
+        for (int i = 0; i < sayi + 1 && i < 9; i++) {
+            Path yol = new Path();
+            yol.moveTo(x, y);
+            b.addStroke(new GestureDescription.StrokeDescription(yol, t, 40));
+            t += i == 0 ? 90 : 260;
+        }
+        return dispatchGesture(b.build(), null, null);
+    }
+
+    private Rect videoAlani(AccessibilityNodeInfo n, int derinlik, int[] sayac) {
+        if (n == null || derinlik > 90 || sayac[0]++ > 4000) return null;
+        String sinif = String.valueOf(n.getClassName());
+        String kimlik = kimlikAdi(n);
+        if (n.isVisibleToUser() && (sinif.contains("SurfaceView") || sinif.contains("TextureView") || sinif.contains("PlayerView")
+                || kimlik.contains("player") || kimlik.contains("video") && !kimlik.contains("list"))) {
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            if (r.width() > m.widthPixels / 2 && r.height() > m.heightPixels / 8) return r;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            Rect r = videoAlani(n.getChild(i), derinlik + 1, sayac);
+            if (r != null) return r;
+        }
+        return null;
     }
 }

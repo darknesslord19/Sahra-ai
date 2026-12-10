@@ -1148,7 +1148,7 @@ public class SahraService extends Service {
                     // "Sahra" ile başlamayan her şey iz bırakmadan atılır
                     String komut = Uyandirma.komut(l);
                     // Kumanda modunda kısa kumanda sözleri adsız da kabul edilir
-                    if (komut == null && odak && ayar("odakAdsiz", true) && Kumanda.adsizOlur(Kumanda.coz(l.get(0)))
+                    if (komut == null && odak && ayar("odakAdsiz", true) && !sesCaliyor() && Kumanda.adsizOlur(Kumanda.coz(l.get(0)))
                             && EkranService.acik != null && baskaUygulamaOnde(EkranService.acik.hedefPaket())) {
                         Kumanda.Istek ki = Kumanda.coz(l.get(0));
                         if (ki.tur != Kumanda.Tur.SEC || vurguOge != null) komut = l.get(0);
@@ -1388,6 +1388,15 @@ public class SahraService extends Service {
     }
 
     /** Uygulama ya da site açıldıktan sonra kısa komutlar o ekrana uygulanır. */
+    /** Bir şey çalıyorsa (video, müzik) mikrofona karışan sesler komut sanılmasın diye adsız komutlar kapanır. */
+    private boolean sesCaliyor() {
+        try {
+            return ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     private void odakBaslat() {
         vurguBirak();
         if (ayar("odakOtomatik", true) && EkranService.acik != null) odak = true;
@@ -1482,9 +1491,25 @@ public class SahraService extends Service {
                 kumandaBildir(i.tur == Kumanda.Tur.KAYDIR_ASAGI ? "↓ Kaydırıldı" : "↑ Kaydırıldı");
                 return true;
             case ILERI_SAR:
-            case GERI_SAR:
-                new Yurutucu(this).tus(i.tur == Kumanda.Tur.ILERI_SAR ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND);
-                kumandaBildir(i.tur == Kumanda.Tur.ILERI_SAR ? "⏩ İleri sarma gönderildi" : "⏪ Geri sarma gönderildi");
+            case GERI_SAR: {
+                boolean ileri = i.tur == Kumanda.Tur.ILERI_SAR;
+                int sn = i.sayi > 0 ? i.sayi : 10;
+                if (!e.saniyeSar(ileri, sn)) {
+                    new Yurutucu(this).tus(ileri ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND);
+                    kumandaBildir(ileri ? "⏩ İleri sarma tuşu gönderildi" : "⏪ Geri sarma tuşu gönderildi");
+                } else {
+                    kumandaBildir((ileri ? "⏩ " : "⏪ ") + sn + " sn " + (ileri ? "ileri" : "geri") + " (video alanına dokunuldu)");
+                }
+                return true;
+            }
+            case ARA:
+                kumandaBildir("🔎 \"" + i.ad + "\" aranıyor…");
+                e.icindeAra(i.ad, new EkranService.Sonuc() {
+                    @Override
+                    public void bitti(String mesaj) {
+                        if (!mesaj.isEmpty()) kumandaBildir(mesaj);
+                    }
+                });
                 return true;
             case SES_AC:
             case SES_ARTIR:

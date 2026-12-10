@@ -123,3 +123,8 @@ Ayar ekranında her satır alttan açılan bir panel getirir.
 
 ## Durum
 Komutlar telefonda hazır kalıplarla anlaşılır. İnternetsiz ses tanıma, telefonun Türkçe çevrimdışı dil desteğine bağlıdır.
+
+## Uygulama içi kumanda (v0.2.25)
+- Analiz artık adı olmayan simge düğmelerini de bulur ("simge sağ üst" gibi yerleriyle) ve işlevini çıkaramadığı düğmeleri adıyla sayar.
+- Kumanda modunda: "ara kedi videoları", "arama kutusuna X yaz", "X diye ara" uygulamanın kendi arama kutusuna yazıp aratır (gerekirse önce arama düğmesine dokunur); "30 saniye ileri sar", "on saniye geri", "bir dakika ileri al" video alanının iki yanına art arda dokunarak sarar (çift dokunuş = 10 sn).
+- Güvenlik: bir şey çalarken (video, müzik) adsız kumanda sözleri kapanır; "geri", "ana ekran", "çık" ve "ara" adsız hiçbir zaman çalışmaz. Böylece videonun sesi mikrofona karışıp uygulamayı kapatamaz.
