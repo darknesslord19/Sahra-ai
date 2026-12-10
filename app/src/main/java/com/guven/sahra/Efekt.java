@@ -28,7 +28,7 @@ final class Efekt extends View {
         this.tur = tur;
         birim = c.getResources().getDisplayMetrics().density;
         int adet = "kar".equals(tur) ? 130 : "yagmur".equals(tur) ? 160 : "yaprak".equals(tur) ? 34
-                : "kalp".equals(tur) || "kirikkalp".equals(tur) || "nota".equals(tur) ? 22 : 0;
+                : "kalp".equals(tur) || "kirikkalp".equals(tur) || "nota".equals(tur) ? 22 : "konfeti".equals(tur) ? 90 : 0;
         Random r = new Random();
         tane = new float[adet][5];
         for (float[] t : tane) {
@@ -45,6 +45,59 @@ final class Efekt extends View {
     }
 
     private final Path kalp = new Path();
+    /** Servis vuruş bulunca zamanı yazar; disko ışıkları buna göre çakar. */
+    static volatile long sonVurus;
+    private static final int[] PARTI = {0xFFFF3B6B, 0xFF3BC8FF, 0xFFFFD43B, 0xFF7CFF4D, 0xFFB44DFF, 0xFFFF8A3B};
+
+    /** Dönen renkli ışın demetleri ve vuruşla çakan renk. */
+    private void disko(Canvas tuval, float en, float boy, float s, float guc) {
+        float vur = Math.max(0f, 1f - (SystemClock.uptimeMillis() - sonVurus) / 260f);
+        boya.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 6; i++) {
+            float aci = s * 38 * (i % 2 == 0 ? 1 : -1) + i * 60;
+            float kok = i % 2 == 0 ? 0.2f : 0.8f;
+            tuval.save();
+            tuval.translate(en * kok, 0);
+            tuval.rotate(aci * 0.35f + (i % 2 == 0 ? 20 : -20));
+            boya.setColor(PARTI[i % PARTI.length]);
+            boya.setAlpha((int) (guc * (40 + 70 * vur)));
+            Path p = new Path();
+            p.moveTo(0, 0);
+            p.lineTo(-70 * birim, boy * 1.3f);
+            p.lineTo(70 * birim, boy * 1.3f);
+            p.close();
+            tuval.drawPath(p, boya);
+            tuval.restore();
+        }
+        if (vur > 0) {
+            boya.setColor(PARTI[(int) (s * 3) % PARTI.length]);
+            boya.setAlpha((int) (guc * 55 * vur));
+            tuval.drawRect(0, 0, en, boy, boya);
+        }
+        for (int i = 0; i < 14; i++) {
+            float x = (float) ((Math.sin(i * 12.9 + s * 0.4) * 0.5 + 0.5) * en);
+            float y = (float) ((Math.sin(i * 7.7 + 1) * 0.5 + 0.5) * boy);
+            float tw = (float) (0.5 + 0.5 * Math.sin(s * 9 + i * 2));
+            boya.setColor(PARTI[i % PARTI.length]);
+            boya.setAlpha((int) (guc * 200 * tw));
+            tuval.drawCircle(x, y, (3 + 4 * tw) * birim, boya);
+        }
+    }
+
+    private void konfeti(Canvas tuval, float[] t, float en, float boy, float s, float guc) {
+        float y = (t[1] * boy + s * (110 + 140 * t[2]) * birim) % (boy + 40) - 20;
+        float x = t[0] * en + (float) Math.sin(s * (1.5 + t[3]) + t[4] * 6.3) * 26 * birim;
+        boya.setStyle(Paint.Style.FILL);
+        boya.setColor(PARTI[(int) (t[4] * 100) % PARTI.length]);
+        boya.setAlpha((int) (guc * 235));
+        tuval.save();
+        tuval.translate(x, y);
+        tuval.rotate(s * (120 + 240 * t[3]) + t[0] * 360);
+        float k = (0.7f + t[2]) * birim;
+        tuval.scale(1f, (float) (0.3 + 0.7 * Math.abs(Math.cos(s * 4 + t[1] * 9))));
+        tuval.drawRect(-4 * k, -2.5f * k, 4 * k, 2.5f * k, boya);
+        tuval.restore();
+    }
 
     /** Yükselen kalpler ve notalar, yavaşça düşen kırık kalpler. */
     private void muzikOgesi(Canvas tuval, float[] t, float en, float boy, float s, float guc) {
@@ -98,11 +151,15 @@ final class Efekt extends View {
         float guc = Math.min(1f, Math.min(gecen / 700f, (SURE - gecen) / 1500f));
         float en = getWidth();
         float boy = getHeight();
-        if ("gunes".equals(tur)) {
+        if ("disko".equals(tur)) {
+            disko(tuval, en, boy, s, guc);
+        } else if ("gunes".equals(tur)) {
             gunes(tuval, en, s, guc);
         } else {
             for (float[] t : tane) {
-                if ("kalp".equals(tur) || "kirikkalp".equals(tur) || "nota".equals(tur)) {
+                if ("konfeti".equals(tur)) {
+                    konfeti(tuval, t, en, boy, s, guc);
+                } else if ("kalp".equals(tur) || "kirikkalp".equals(tur) || "nota".equals(tur)) {
                     muzikOgesi(tuval, t, en, boy, s, guc);
                 } else if ("kar".equals(tur)) {
                     float y = (t[1] * boy + s * (40 + 60 * t[2]) * birim) % (boy + 20) - 10;

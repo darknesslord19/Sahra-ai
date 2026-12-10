@@ -841,6 +841,8 @@ public class MainActivity extends Activity {
         anahtar("Ekran efekti", "Hareketli şarkıda notalar, ağır şarkıda kalpler, arabesk ve duygusal şarkıda yavaşça düşen kırık kalpler.", "muzikEfekt", true);
         anahtar("Müzik modu", "Müzik çalarken robot ekranda süzülür, zıplar, döner; tüm figürlerini ve el kol hareketlerini sırayla gösterir. Robota dokununca 20 sn durur.", "muzikModu", false);
         anahtar("Mod 2: ritme göre", "Açıkken robot müziğin vuruşuna göre hareket eder: her vuruşta yeni el-kol hareketi, vuruşla zıplama, 8 vuruşta bir dönüş. Ses çıkışının bas seviyesini okur (mikrofon izni gerekir); kayıt yapılmaz, hiçbir yere gönderilmez. Vuruş bulunamazsa Mod 1'e döner.", "muzikRitim", false);
+        anahtar("Mod 3: serbest stil", "Mod 2'ye ek olarak köşeye fırlama, daire, sekiz ve sarmal rotalar, eğilerek kayma; arada disko ışıkları ve konfeti. Açıkken Mod 2 de çalışır.", "muzikSerbest", false);
+        anahtar("Başlamadan önce sor", "Müzik çalmaya başlayınca \"Dans edeyim mi?\" diye sorar, siz evet demeden dans etmez. Kapalıysa kendiliğinden başlar.", "muzikSor", true);
     }
 
     private void uygulamaKarti() {

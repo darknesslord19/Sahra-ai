@@ -195,6 +195,9 @@ public final class Komut {
         if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "baslik:" + (m.group(1).equals("ac") || m.group(1).equals("goster") ? "ac" : "kapat"));
         if (s.matches("(?:muzik )?(?:ritim|ritme gore) mod(?:unu|u)?(?: ac)?|(?:muzik )?modu? (?:2|iki)|(?:muzik )?modu (?:2|iki) yap")) return new Komut(Tur.MUZIK_GOSTERI, "ritim:ac");
         if (s.matches("(?:ritim mod(?:unu|u)? kapat|(?:muzik )?modu? (?:1|bir)|(?:muzik )?modu (?:1|bir) yap)")) return new Komut(Tur.MUZIK_GOSTERI, "ritim:kapat");
+        if (s.matches("(?:muzik )?modu? (?:3|uc)|(?:muzik )?modu (?:3|uc) yap|(?:disko|serbest stil|serbest) mod(?:unu|u)?(?: ac)?")) return new Komut(Tur.MUZIK_GOSTERI, "serbest:ac");
+        if (s.matches("dans (?:icin )?(?:once )?sor|dansa baslamadan once sor")) return new Komut(Tur.MUZIK_GOSTERI, "sor:ac");
+        if (s.matches("(?:sormadan|onaysiz) dans et|dans icin sorma")) return new Komut(Tur.MUZIK_GOSTERI, "sor:kapat");
         m = Pattern.compile("^muzik mod(?:unu|u)? (ac|kapat)$").matcher(s);
         if (m.find()) return new Komut(Tur.MUZIK_GOSTERI, "mod:" + m.group(1));
         if (s.matches("muzik moduna gec|gosteri modu(?:nu ac)?")) return new Komut(Tur.MUZIK_GOSTERI, "mod:ac");

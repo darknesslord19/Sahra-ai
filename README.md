@@ -25,6 +25,10 @@ ağır şarkıda kalpler, arabesk ve duygusal şarkıda yavaşça düşen kırı
 "dansı kapat", "şarkı adını kapat", "müzik efektini kapat", "dans et"). Şarkı adı için bildirim erişimi gerekir.
 
 **Müzik modu** (ayrı anahtar, varsayılan kapalı; "müzik modunu aç/kapat"): müzik çalarken robot ekranda süzülür, zıplaya zıplaya gezer, arada tam tur döner; Sahra 1 tüm pozlarını (el-kol hareketleri), hareketlerini ve gözlerini sırayla gösterir, arada baş sallayıp "rap yapar" gibi ritimli el-kol hareketleri yapar; ekranda bir noktadan diğerine kayarak yer değiştirir. Robota dokununca 20 sn durur ve eski yerine döner. **Mod 2 – ritme göre** (ayrı anahtar; "ritim modunu aç", "müzik modu 2" / "müzik modu 1"): telefonun ses çıkışının bas seviyesinden (Visualizer, mikrofon izni) vuruş bulunur; her vuruşta yeni bir el-kol pozu, vuruşla zıplama ve ölçek vuruşu, 8 vuruşta bir tam dönüş, 8 vuruşta bir yeni noktaya kayma olur. Hiçbir ses kaydedilmez ya da gönderilmez. Vuruş bulunamazsa ya da cihaz izin vermezse Mod 1'e döner. Karmaşık müzikte vuruş kaçabilir.
+
+**Mod 3 – serbest stil** (ayrı anahtar; "müzik modu 3", "disko modunu aç"): Mod 2'ye ek olarak köşeye fırlama, daire, sekiz ve sarmal rotalar; arada vuruşla çakan disko ışıkları ve konfeti (yaklaşık 14 sn aralıkla). Mod 1'e dönmek için "müzik modu 1".
+
+**Başlamadan önce sor** (açık/kapalı, varsayılan açık; "dans için sor" / "sormadan dans et"): müzik başlayınca Sahra "Dans edeyim mi?" diye sorar; evet demeden dans etmez. Cevap vermezseniz o şarkıda dans etmez.
 Tür bilgisi çoğu zaman gelmez; hız ve efekt ad ve albümdeki kelimelerden tahmin edilir. Ritme birebir uymaz. Şarkı sözü gösterilmez.
 
 ## Ekran analizi ve uygulama hafızası
