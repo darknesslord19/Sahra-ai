@@ -1836,7 +1836,16 @@ public class MainActivity extends Activity {
                 {"Alarm ve arama", "7'ye alarm kur · 10 dakika say · 8'de ilacı hatırlat · annemi ara"},
                 {"Hızlı", "feneri aç · kamerayı aç · parlaklığı artır · eve git · Wi-Fi aç"},
                 {"Günlük", "günaydın · bildirimleri oku · not al süt alınacak · notlarımı oku · İngilizceye çevir nasılsın · araba modu"},
-                {"Robot", "büyü · küçül · rengini mavi yap · sesini değiştir · kalp göz yap · rastgele davran"}};
+                {"Robot", "büyü · küçül · rengini mavi yap · sesini değiştir · kalp göz yap · rastgele davran"},
+                {"Numaralı ızgara (önce bir uygulama açın)", "ekranı numarala · 7'ye dokun · 3'e film sitesi yaz · 3'e film sitesi yaz ve git · numaraları kapat"},
+                {"Koordinat ızgarası", "ızgarayı aç · C4'e dokun · ızgarayı kapat"},
+                {"Yazı kutusu ve düğme", "adres kutusuna dokun · adres gir · kutuya film sitesi yaz · google.com yaz ve git · yazdıktan sonra: git / aç / ara / gönder · gönder butonuna bas · sağ üst simgesine dokun"},
+                {"Uygulama içinde", "ara kedi videoları · arama kutusuna tarkan yaz · tarkan diye ara · 30 saniye ileri sar · on saniye geri · bir dakika ileri al"},
+                {"Uygulama analizi", "bu ekranı analiz et · bu uygulama nedir · paket adı ne · neler yapabilirim · bu uygulamayı unut · uygulama hafızasını sil"},
+                {"Kumanda modu", "kumanda modu · afiş ilerle · önceki · alta geç · aç · oynat · durdur · kategorileri aç · korku kategorisini aç · sesi aç · kaydır · tam ekran · kumandayı kapat"},
+                {"Film ve afiş seçme", "ikinci filmi aç · son afişi aç · Matrix filmini aç · rastgele bir film aç · oynat"},
+                {"Müzik modu", "müzik modunu aç · müzik modu 1 · müzik modu 2 / ritim modunu aç · müzik modu 3 / disko modunu aç · dans et · dansı kapat · dans için sor · sormadan dans et · şarkı adını aç/kapat · müzik efektini aç/kapat"},
+                {"Öğrenme ve hafıza", "neler öğrendin · son öğrendiğini unut · tekrar yap · arkada dinle · dokunarak dinle"}};
         for (String[] g : gruplar) {
             ekle(kart, metin(g[0], 13, VURGU), 12, -2);
             ekle(kart, metin(g[1], 14, METIN), 2, -2);

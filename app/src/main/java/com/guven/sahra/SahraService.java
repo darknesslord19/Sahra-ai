@@ -1610,7 +1610,14 @@ public class SahraService extends Service {
         boolean icUygulama = i.tur == Kumanda.Tur.KUTU || i.tur == Kumanda.Tur.BAS || i.tur == Kumanda.Tur.YAZ_KUTU || i.tur == Kumanda.Tur.ARA
                 || i.tur == Kumanda.Tur.NUM_AC || i.tur == Kumanda.Tur.NUM_KAPAT || i.tur == Kumanda.Tur.NUM_DOKUN || i.tur == Kumanda.Tur.NUM_YAZ
                 || i.tur == Kumanda.Tur.IZGARA_AC || i.tur == Kumanda.Tur.IZGARA_DOKUN;
-        if (icUygulama && e != null && !baskaUygulamaOnde(e.hedefPaket())) return false;
+        if (icUygulama && e == null) {
+            soyle(Ayar.hitap(this) + ", bunun için Sahra uygulamasından ekran kontrolü iznini açmalısınız.");
+            return true;
+        }
+        if (icUygulama && !baskaUygulamaOnde(e.hedefPaket())) {
+            soyle(Ayar.hitap(this) + ", önce bir uygulama ya da site açın, sonra komutu söyleyin.");
+            return true;
+        }
         if (!odak && !acar && !icUygulama) return false;
         if (e == null) {
             if (i.tur != Kumanda.Tur.BASLAT) return false;
