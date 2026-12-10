@@ -62,6 +62,20 @@ public final class Kumanda {
 
     private static final Pattern KATEGORI = Pattern.compile("^(.+?) (?:kategorisi(?:ni|ne)?|kategori(?:yi|ye)?|turu(?:nu|ne)?) (?:ac|gir|sec|goster)$");
 
+    /** Başındaki ad ve dolgu sözcükleri atılmış sade cümle. */
+    public static String yalin(String cumle) {
+        String s = Komut.sade(cumle == null ? "" : cumle.trim().replaceAll("\\s+", " ").replaceAll("[!?,]+", "").replaceAll("\\.+$", ""));
+        Matcher bas = Pattern.compile("^(?:(?:hey|tamam) )?" + Isim.desen() + "\\b ?").matcher(s);
+        if (bas.find()) s = s.substring(bas.end());
+        s = s.replaceFirst("^(?:(?:hadi|simdi|peki|lutfen) )+", "").replaceFirst("(?: (?:lutfen|artik|hemen))+$", "");
+        return s;
+    }
+
+    /** Bir şey yazıldıktan sonra "git", "aç", "ara", "gönder" gibi gönderme sözü mü? */
+    public static boolean gonderSozu(String cumle) {
+        return yalin(cumle).matches("(?:hadi )?(?:git|ara|arat|gonder|gonderi|enter|ac|gir|tamam|ok|sec|tikla|calistir|baslat|ileri|ac bakalim|git bakalim|yolla)");
+    }
+
     public static Istek coz(String cumle) {
         String ham = cumle == null ? "" : cumle.trim().replaceAll("\\s+", " ").replaceAll("[!?,]+", "").replaceAll("\\.+$", "");
         String s = Komut.sade(ham);

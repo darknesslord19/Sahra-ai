@@ -135,6 +135,42 @@ final class UygulamaBilgisi {
     }
 
     /** Hafızadaki bilgiyle konuşulacak "bu uygulamada neler yapabilirim" cevabı. */
+    /** Gönder/git ikonunun yeri (kaynak kimliği ve ekrandaki oranlı konumu) bu uygulama için hatırlanır. */
+    static void gonderOgren(Context c, String paket, String kimlik, float rx, float ry) {
+        if (!acik(c) || Analiz.hassasPaket(paket)) return;
+        try {
+            JSONObject o = al(c, paket);
+            if (o == null) o = new JSONObject();
+            o.put("gonder", new JSONObject().put("id", kimlik).put("rx", rx).put("ry", ry));
+            al(c).edit().putString("p." + paket, o.toString()).apply();
+        } catch (JSONException e) {
+            // atlanır
+        }
+    }
+
+    /** {kimlik, rx, ry} ya da bilinmiyorsa null. */
+    static String[] gonderBilgi(Context c, String paket) {
+        if (!acik(c)) return null;
+        JSONObject o = al(c, paket);
+        JSONObject g = o == null ? null : o.optJSONObject("gonder");
+        return g == null ? null : new String[]{g.optString("id"), String.valueOf(g.optDouble("rx")), String.valueOf(g.optDouble("ry"))};
+    }
+
+    /** Analizde görülen yazı kutuları (içerik değil, yalnız ipucu ve yer). */
+    static void kutulariOgren(Context c, String paket, List<String> kutular) {
+        if (!acik(c) || Analiz.hassasPaket(paket) || kutular.isEmpty()) return;
+        try {
+            JSONObject o = al(c, paket);
+            if (o == null) return;
+            org.json.JSONArray a = new org.json.JSONArray();
+            for (String k : kutular) a.put(k);
+            o.put("kutular", a);
+            al(c).edit().putString("p." + paket, o.toString()).apply();
+        } catch (JSONException e) {
+            // atlanır
+        }
+    }
+
     static String neler(Context c, String paket) {
         JSONObject o = al(c, paket);
         if (o == null || o.optJSONObject("dugmeler") == null) return "";
@@ -147,6 +183,13 @@ final class UygulamaBilgisi {
             String ne = Analiz.ne(a);
             s.append("\n- ").append(a).append(ne.isEmpty() ? "" : ": " + ne);
         }
+        JSONObject g = o.optJSONObject("gonder");
+        org.json.JSONArray ku = o.optJSONArray("kutular");
+        if (ku != null && ku.length() > 0) {
+            s.append("\nYazı kutuları:");
+            for (int i = 0; i < ku.length(); i++) s.append(" ").append(ku.optString(i)).append(i + 1 < ku.length() ? "," : ".");
+        }
+        if (g != null) s.append("\nGönder/git ikonunun yerini biliyorum.");
         return s.toString();
     }
 }

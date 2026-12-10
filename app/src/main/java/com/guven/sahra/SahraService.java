@@ -190,6 +190,8 @@ public class SahraService extends Service {
 
     private String muzikKipi = "";
     // Müzik modu: robot ekranda süzülür, zıplar, döner
+    private long sonYazma;
+    private String sonYazmaPaket = "";
     private boolean sovAktif;
     private boolean sovRitim;
     private boolean sovSerbest;
@@ -1153,6 +1155,10 @@ public class SahraService extends Service {
                         Kumanda.Istek ki = Kumanda.coz(l.get(0));
                         if (ki.tur != Kumanda.Tur.SEC || vurguOge != null) komut = l.get(0);
                     }
+                    // Az önce yazıldıysa "git / aç / gönder" adsız da kabul edilir (video çalmıyorsa)
+                    if (komut == null && odak && !sesCaliyor() && System.currentTimeMillis() - sonYazma < 60000
+                            && Kumanda.gonderSozu(l.get(0)) && EkranService.acik != null
+                            && EkranService.acik.hedefPaket().equals(sonYazmaPaket)) komut = l.get(0);
                     if (komut != null && komut.isEmpty()) {
                         komutBekle = true;
                         duyulan = "";
@@ -1417,6 +1423,15 @@ public class SahraService extends Service {
     }
 
     private boolean kumandaIsle(String cumle) {
+        EkranService e0 = EkranService.acik;
+        // Az önce bir kutuya yazıldıysa "git / aç / ara / gönder" o kutunun gönder ikonuna basar
+        if (e0 != null && System.currentTimeMillis() - sonYazma < 180000 && Kumanda.gonderSozu(cumle)
+                && baskaUygulamaOnde(e0.hedefPaket()) && e0.hedefPaket().equals(sonYazmaPaket)) {
+            boolean oldu = e0.gonderIkonu(e0.kutuSec(true));
+            sonYazma = oldu ? 0 : sonYazma;
+            kumandaBildir(oldu ? "↵ Gönder ikonuna bastım." : "Gönder ikonunu bulamadım. \"Bu ekranı analiz et\" deyin ya da \"sağ üst simgesine dokun\" gibi yerini söyleyin.");
+            return true;
+        }
         Kumanda.Istek i = Kumanda.coz(cumle);
         if (i == null) return false;
         EkranService e = EkranService.acik;
@@ -1532,7 +1547,12 @@ public class SahraService extends Service {
                 } else {
                     kutu.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS);
                     kutu.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
-                    kumandaBildir(e.doldur(kutu, i.ad) ? "⌨ Yazdım. Göndermek için \"gönder\" deyin." : "Kutuya yazamadım.");
+                    boolean yazildi = e.doldur(kutu, i.ad);
+                    if (yazildi) {
+                        sonYazma = System.currentTimeMillis();
+                        sonYazmaPaket = e.hedefPaket();
+                    }
+                    kumandaBildir(yazildi ? "⌨ Yazdım. \"Git\", \"aç\" ya da \"gönder\" deyin." : "Kutuya yazamadım.");
                 }
                 return true;
             }
@@ -1882,6 +1902,15 @@ public class SahraService extends Service {
                 Beyin.aramaYapildi(k.metin, System.currentTimeMillis());
                 cevap = new Yurutucu(this).uygula(k);
                 odakBaslat();
+                break;
+            case YAZ:
+                cevap = new Yurutucu(this).uygula(k);
+                if (EkranService.acik != null && baskaUygulamaOnde(EkranService.acik.hedefPaket()) && !cevap.contains("önce yazı kutusuna")) {
+                    sonYazma = System.currentTimeMillis();
+                    sonYazmaPaket = EkranService.acik.hedefPaket();
+                    odakBaslat();
+                    cevap = cevap.replace("Göndermem için gönder deyin.", "Çalıştırmak için \"git\", \"aç\" ya da \"gönder\" deyin.");
+                }
                 break;
             case YOUTUBE:
             case UYGULAMA_AC:
@@ -2516,6 +2545,8 @@ public class SahraService extends Service {
         }
         boolean kayitli = UygulamaBilgisi.acik(this);
         UygulamaBilgisi.ogren(this, t);
+        UygulamaBilgisi.kutulariOgren(this, t.paket, t.kutular);
+        odakBaslat();
         if (ne.equals("neler")) {
             String s = UygulamaBilgisi.neler(this, t.paket);
             if (!s.isEmpty()) {
@@ -2523,7 +2554,10 @@ public class SahraService extends Service {
                 return;
             }
         }
-        uzunSoyle(Analiz.ozet(t.uygulama, t.paket.replace(".", " nokta "), t.amac, t.dugmeler, t.dikey, t.yatay, t.yaziKutusu, t.anahtar, kayitli));
+        String ek = "";
+        if (!t.kutular.isEmpty()) ek += "\nGirilecek yerler: " + String.join(", ", t.kutular) + ".";
+        ek += "\nBu uygulamada siz çıkana kadar komutlarınızı burada uygularım: kutuya dokun, yaz, git, kaydır, oynat, sar.";
+        uzunSoyle(Analiz.ozet(t.uygulama, t.paket.replace(".", " nokta "), t.amac, t.dugmeler, t.dikey, t.yatay, t.yaziKutusu, t.anahtar, kayitli) + ek);
     }
 
     /** Komutlarda ekrana bakılırken uygulamanın düğmeleri ve kaydırması hafızaya işlenir. */

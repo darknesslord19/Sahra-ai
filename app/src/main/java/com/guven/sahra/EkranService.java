@@ -257,6 +257,7 @@ public class EkranService extends AccessibilityService {
     static final class Tarama {
         String paket = "", uygulama = "", amac = "";
         final List<String> dugmeler = new ArrayList<String>();
+        final List<String> kutular = new ArrayList<String>();
         int dikey, yatay, yaziKutusu, anahtar;
     }
 
@@ -310,8 +311,19 @@ public class EkranService extends AccessibilityService {
     private void taraDugum(AccessibilityNodeInfo n, Tarama t, int derinlik, int[] sayac) {
         if (n == null || derinlik > 90 || sayac[0]++ > 4000 || !n.isVisibleToUser()) return;
         if (n.isPassword()) return;
-        if (n.isEditable()) t.yaziKutusu++;
-        else if (n.isCheckable()) t.anahtar++;
+        if (n.isEditable()) {
+            t.yaziKutusu++;
+            if (t.kutular.size() < 6) {
+                String ip = (Build.VERSION.SDK_INT >= 26 && n.getHintText() != null ? n.getHintText().toString() : "");
+                if (ip.isEmpty() && n.getContentDescription() != null) ip = n.getContentDescription().toString();
+                if (ip.isEmpty()) ip = Analiz.adVeId("", n.getViewIdResourceName());
+                Rect kr = new Rect();
+                n.getBoundsInScreen(kr);
+                DisplayMetrics km = getResources().getDisplayMetrics();
+                String yer = kr.centerY() < km.heightPixels * 0.3f ? "üstte" : kr.centerY() > km.heightPixels * 0.7f ? "altta" : "ortada";
+                t.kutular.add((ip.isEmpty() || ip.length() > 30 ? "yazı kutusu" : ip) + " (" + yer + ")");
+            }
+        } else if (n.isCheckable()) t.anahtar++;
         boolean dikey = false, yatay = false;
         for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
             int id = a.getId();
@@ -567,8 +579,21 @@ public class EkranService extends AccessibilityService {
         if (d != null && dokun(d)) return true;
         if (kutu == null) kutu = kutuSec(true);
         if (kutu == null) return false;
-        if (Build.VERSION.SDK_INT >= 30
-                && kutu.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId())) return true;
+        String paket = hedefPaket();
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        // Bu uygulamada daha önce bulunan gönder ikonu
+        String[] bilinen = UygulamaBilgisi.gonderBilgi(this, paket);
+        if (bilinen != null) {
+            if (!bilinen[0].isEmpty()) {
+                for (AccessibilityNodeInfo n : hedefKok().findAccessibilityNodeInfosByViewId(bilinen[0])) {
+                    if (n.isVisibleToUser() && dokun(n)) return true;
+                }
+            }
+            Path yol = new Path();
+            yol.moveTo(Float.parseFloat(bilinen[1]) * dm.widthPixels, Float.parseFloat(bilinen[2]) * dm.heightPixels);
+            if (dispatchGesture(new GestureDescription.Builder()
+                    .addStroke(new GestureDescription.StrokeDescription(yol, 0, 60)).build(), null, null)) return true;
+        }
         Rect k = new Rect();
         kutu.getBoundsInScreen(k);
         DisplayMetrics m = getResources().getDisplayMetrics();
@@ -590,7 +615,19 @@ public class EkranService extends AccessibilityService {
                 en = n;
             }
         }
-        return en != null && dokun(en);
+        if (en != null) {
+            boolean oldu = dokun(en);
+            if (oldu) {
+                Rect r = new Rect();
+                en.getBoundsInScreen(r);
+                UygulamaBilgisi.gonderOgren(this, paket, en.getViewIdResourceName() == null ? "" : en.getViewIdResourceName(),
+                        r.centerX() / (float) dm.widthPixels, r.centerY() / (float) dm.heightPixels);
+                return true;
+            }
+        }
+        // satırda ikon yoksa klavyenin gönder tuşu
+        return Build.VERSION.SDK_INT >= 30
+                && kutu.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
     }
 
     /** "Gönder", "git", "ok" gibi sözlerle ya da "sağ üst" gibi yerle simge düğmesine basar. Bulamazsa false. */

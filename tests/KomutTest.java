@@ -348,6 +348,8 @@ public class KomutTest {
         kos(Kumanda.coz("gönder butonuna bas").tur == Kumanda.Tur.BAS && Kumanda.coz("sağ üst simgesine dokun").ad.equals("sag ust")
                 && Kumanda.coz("kutuya film sitesi yaz").tur == Kumanda.Tur.YAZ_KUTU && Kumanda.coz("kutuya film sitesi yaz").ad.equals("film sitesi")
                 && Kumanda.coz("google.com yaz ve git").sayi == 1 && Kumanda.coz("google.com yaz ve git").ad.equals("google.com"), "kutu ve düğme komutları");
+        kos(Kumanda.gonderSozu("git") && Kumanda.gonderSozu("Sahra aç") && Kumanda.gonderSozu("hadi gönder") && !Kumanda.gonderSozu("film aç")
+                && !Kumanda.gonderSozu("kaydır"), "gönderme sözü");
         kos(!Kumanda.adsizOlur(Kumanda.coz("geri")) && !Kumanda.adsizOlur(Kumanda.coz("ana ekran")) && !Kumanda.adsizOlur(Kumanda.coz("ara kedi"))
                 && Kumanda.adsizOlur(Kumanda.coz("kaydır")), "adsız güvenlik");
         String o = Analiz.ozet("X", "x", "", java.util.Arrays.asList("simge sağ üst", "simge sol üst"), 0, 0, 1, 0, false);
