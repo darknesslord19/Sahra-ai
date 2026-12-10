@@ -1,4 +1,5 @@
 import com.guven.sahra.Ritim;
+import com.guven.sahra.Anlama;
 import com.guven.sahra.Muzik;
 import com.guven.sahra.Analiz;
 import com.guven.sahra.Kumanda;
@@ -357,6 +358,11 @@ public class KomutTest {
                 && !Kumanda.coz("3'e film sitesi yaz").gonder && Kumanda.coz("kutuya film yaz").tur == Kumanda.Tur.YAZ_KUTU, "numaraya yaz");
         Kumanda.Istek iz = Kumanda.coz("C4'e dokun");
         kos(iz != null && iz.tur == Kumanda.Tur.IZGARA_DOKUN && iz.ad.equals("C4") && iz.sayi == 4, "koordinat dokun");
+        kos("ekrani numarala".equals(Anlama.duzelt("ekranın numarala")) && "ekrani numarala".equals(Anlama.duzelt("ekran numarala"))
+                && "kumanda modu".equals(Anlama.duzelt("kumanda modo")) && "bu ekrani analiz et".equals(Anlama.duzelt("bu ekranı analizet"))
+                && Anlama.duzelt("ekranı numarala") == null && Anlama.duzelt("bugün hava nasıl olacak acaba") == null
+                && Anlama.duzelt("Ali'ye mesaj gönder") == null, "sese uyarlama");
+        kos("ekranın numarala".equals(Anlama.sec(java.util.Arrays.asList("ekranın numarala", "ekran numaralar"))) || Anlama.sec(java.util.Arrays.asList("ekran numaraları", "saat kaç")).equals("saat kaç"), "seçenek seçimi");
         kos(Kumanda.gonderSozu("git") && Kumanda.gonderSozu("Sahra aç") && Kumanda.gonderSozu("hadi gönder") && !Kumanda.gonderSozu("film aç")
                 && !Kumanda.gonderSozu("kaydır"), "gönderme sözü");
         kos(!Kumanda.adsizOlur(Kumanda.coz("geri")) && !Kumanda.adsizOlur(Kumanda.coz("ana ekran")) && !Kumanda.adsizOlur(Kumanda.coz("ara kedi"))

@@ -900,6 +900,7 @@ public class MainActivity extends Activity {
                 + "\"bundan sonra böyle yapayım mı\" diye sorar. Bunlar yalnızca telefonda durur; yedeğe ve yapay zekâya gitmez.");
         dikkat("Hitap: " + Ayar.hitap(this) + " · Asistan: " + Ayar.ad(this));
         soyleyin("Film zamanı deyince YouTube aç", "Neler öğrendin", "Son öğrendiğini unut", "Tekrar yap");
+        anahtar("Sesime uyarlan", "Ses tanıma bir komutu bozarsa (\"ekranın numarala\" gibi) Sahra bilinen en yakın komuta çevirir ve sizin söyleyişinizi öğrenir; bir dahaki sefere doğrudan anlar. Yalnızca telefonda durur. Riskli komutlara (mesaj, arama, silme) uygulanmaz. \"Neler öğrendin\" ile görüp silebilirsiniz.", "sesUyarla", true);
         anahtar("Onaylı öğrenme", "", "ogrenme", true);
         anahtar("Komut geçmişi", "Sık kullanılan komutları sayar; ses tanıma emin olamazsa bunlara bakarak karar verir. "
                 + "Mesaj, not, soru, arama ve kişi içeren komutlar yazılmaz.", "gecmisAcik", true);

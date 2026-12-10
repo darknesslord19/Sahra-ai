@@ -1152,6 +1152,16 @@ public class SahraService extends Service {
                 } else {
                     // "Sahra" ile başlamayan her şey iz bırakmadan atılır
                     String komut = Uyandirma.komut(l);
+                    // Birinci seçenek tanınmıyorsa tanınan başka bir seçenek alınır
+                    if (komut != null && !komut.isEmpty() && !Anlama.taniniyor(komut) && Anlama.duzelt(komut) == null) {
+                        for (String alt : l) {
+                            String k2 = Uyandirma.komut(alt);
+                            if (k2 != null && !k2.isEmpty() && (Anlama.taniniyor(k2) || Anlama.duzelt(k2) != null)) {
+                                komut = k2;
+                                break;
+                            }
+                        }
+                    }
                     // Kumanda modunda kısa kumanda sözleri adsız da kabul edilir
                     if (komut == null && odak && ayar("odakAdsiz", true) && !sesCaliyor() && Kumanda.adsizOlur(Kumanda.coz(l.get(0)))
                             && EkranService.acik != null && baskaUygulamaOnde(EkranService.acik.hedefPaket())) {
@@ -1251,6 +1261,14 @@ public class SahraService extends Service {
         Map<String, String> ogrenilen = Profil.ogrenilen(this);
         String anahtar = Ogrenme.bul(ogrenilen, cumle);
         if (anahtar != null && Ogrenme.hedefUygun(ogrenilen.get(anahtar))) cumle = ogrenilen.get(anahtar);
+        // Ses tanıma komutu bozduysa ("ekranın numarala") bilinen en yakın komuta çevrilir ve sizin söyleyişiniz öğrenilir
+        if (anahtar == null && ayar("sesUyarla", true)) {
+            String d = Anlama.duzelt(cumle);
+            if (d != null) {
+                if (Profil.ogrenmeAcik(this) && Ogrenme.sozUygun(soylenen) && Ogrenme.hedefUygun(d)) Profil.ogren(this, soylenen, d);
+                cumle = d;
+            }
+        }
         Ozel ozel = Ozel.bul(Yedek.komutlar(this), soylenen);
         if (ozel != null) {
             ozelCalistir(ozel);
