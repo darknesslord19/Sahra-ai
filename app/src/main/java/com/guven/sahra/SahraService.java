@@ -190,6 +190,9 @@ public class SahraService extends Service {
 
     private String muzikKipi = "";
     // Müzik modu: robot ekranda süzülür, zıplar, döner
+    private Izgara izgara;
+    private List<EkranService.Oge> numaralar = new java.util.ArrayList<EkranService.Oge>();
+    private String numaraPaket = "";
     private long sonYazma;
     private String sonYazmaPaket = "";
     private boolean sovAktif;
@@ -1386,6 +1389,7 @@ public class SahraService extends Service {
         if (vurgu != null) vurgu.kaldir();
         vurguNod = null;
         vurguOge = null;
+        izgaraKapat();
     }
 
     private void odakBitir() {
@@ -1422,6 +1426,168 @@ public class SahraService extends Service {
         }
     }
 
+    private final Runnable izgaraBekci = new Runnable() {
+        @Override
+        public void run() {
+            if (izgara == null || !izgara.acik()) return;
+            EkranService e = EkranService.acik;
+            if (e == null || !numaraPaket.equals(e.hedefPaket())) {
+                izgaraKapat();
+                return;
+            }
+            ana.postDelayed(this, 2000);
+        }
+    };
+
+    private void izgaraKapat() {
+        ana.removeCallbacks(izgaraBekci);
+        if (izgara != null) izgara.kaldir();
+        numaralar = new java.util.ArrayList<EkranService.Oge>();
+    }
+
+    private void numaralariGoster() {
+        EkranService e = EkranService.acik;
+        if (e == null) return;
+        numaralar = e.ogeleriTara();
+        numaraPaket = e.hedefPaket();
+        if (numaralar.isEmpty()) {
+            kumandaBildir("Dokunulabilir öğe göremedim. \"Izgarayı aç\" deyip \"C4'e dokun\" gibi hücreyle dokunabilirsiniz.");
+            return;
+        }
+        List<android.graphics.Rect> kutular = new java.util.ArrayList<android.graphics.Rect>();
+        for (EkranService.Oge o : numaralar) kutular.add(o.r);
+        if (izgara == null) izgara = new Izgara(this, pencereler);
+        izgara.numaralar(kutular);
+        ana.removeCallbacks(izgaraBekci);
+        ana.postDelayed(izgaraBekci, 2000);
+        StringBuilder s = new StringBuilder(numaralar.size() + " öğeyi numaraladım. \"7'ye dokun\" ya da \"3'e film sitesi yaz ve git\" deyin.");
+        for (int n = 0; n < Math.min(6, numaralar.size()); n++) s.append("\n").append(n + 1).append(": ").append(numaralar.get(n).ad);
+        kumandaBildir(s.toString());
+    }
+
+    private void numaraIsle(Kumanda.Istek i, EkranService e) {
+        if (numaralar.isEmpty() || !numaraPaket.equals(e.hedefPaket())) {
+            kumandaBildir("Önce \"ekranı numarala\" deyin.");
+            return;
+        }
+        if (i.sayi < 1 || i.sayi > numaralar.size()) {
+            kumandaBildir("Numara 1 ile " + numaralar.size() + " arasında olmalı.");
+            return;
+        }
+        EkranService.Oge o = numaralar.get(i.sayi - 1);
+        if (i.tur == Kumanda.Tur.NUM_DOKUN) {
+            o.n.refresh();
+            boolean oldu;
+            if (o.kutu) {
+                o.n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS);
+                oldu = o.n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+            } else {
+                oldu = e.dokun(o.n);
+            }
+            if (!oldu) oldu = e.noktayaDokun(o.r.centerX(), o.r.centerY());
+            kumandaBildir(oldu ? "👆 " + i.sayi + " (" + o.ad + ") dokunuldu." : i.sayi + " numaraya dokunamadım.");
+            return;
+        }
+        if (!o.kutu) {
+            kumandaBildir(i.sayi + " numara yazı kutusu değil (" + o.ad + ").");
+            return;
+        }
+        o.n.refresh();
+        o.n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS);
+        o.n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+        if (!e.doldur(o.n, i.ad)) {
+            kumandaBildir(i.sayi + " numaraya yazamadım.");
+            return;
+        }
+        sonYazma = System.currentTimeMillis();
+        sonYazmaPaket = e.hedefPaket();
+        if (!i.gonder) {
+            kumandaBildir("⌨ Yazdım. \"Git\", \"aç\" ya da \"gönder\" deyin.");
+            return;
+        }
+        final android.view.accessibility.AccessibilityNodeInfo kutu = o.n;
+        ana.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                EkranService e2 = EkranService.acik;
+                boolean gitti = e2 != null && e2.gonderIkonu(kutu);
+                kumandaBildir(gitti ? "↵ Yazdım ve gönderdim." : "Yazdım ama gönder ikonunu bulamadım; numarasını söyleyin.");
+            }
+        }, 450);
+    }
+
+    /** Komut hiçbir kalıba uymadıysa ekrandaki öğelerle yapay zekâya sorar; işlem onayla yapılır. */
+    private boolean ekranAnla(final Komut k) {
+        EkranService e = EkranService.acik;
+        if (e == null || !ayar("ekranZeka", false) || !Gemini.hazir(this) || !cevrimici() || k.cumle.isEmpty()) return false;
+        String paket = e.hedefPaket();
+        if (!baskaUygulamaOnde(paket) || Analiz.hassasPaket(paket)) return false;
+        final List<EkranService.Oge> liste = e.ogeleriTara();
+        if (liste.isEmpty()) return false;
+        numaralar = liste;
+        numaraPaket = paket;
+        final StringBuilder sb = new StringBuilder();
+        for (int n = 0; n < liste.size(); n++) sb.append(n + 1).append(": ").append(liste.get(n).ad).append("\n");
+        final int bu = komutSirasi;
+        goster("Ekrana bakıp anlamaya çalışıyorum…");
+        new Thread() {
+            @Override
+            public void run() {
+                String yanit = "";
+                try {
+                    yanit = Gemini.ekranKarari(SahraService.this, k.cumle, sb.toString());
+                } catch (Gemini.Hata ex) {
+                    yanit = "YOK";
+                }
+                final String y = yanit.trim();
+                ana.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!calisiyor || bu != komutSirasi) return;
+                        ekranKarariUygula(y, liste);
+                    }
+                });
+            }
+        }.start();
+        return true;
+    }
+
+    private void ekranKarariUygula(String y, final List<EkranService.Oge> liste) {
+        String h = Ayar.hitap(this);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(DOKUN|YAZGIT|YAZ)\\s+(\\d{1,2})(?:\\s+(.+))?$", java.util.regex.Pattern.DOTALL).matcher(y.trim());
+        if (!m.find()) {
+            soyle(h + ", bunu ekranda neye karşılık geldiğini anlayamadım. \"Ekranı numarala\" deyip numarayla söyleyebilirsiniz.");
+            return;
+        }
+        final int n = Integer.parseInt(m.group(2));
+        if (n < 1 || n > liste.size()) {
+            soyle(h + ", bunu ekranda neye karşılık geldiğini anlayamadım.");
+            return;
+        }
+        final EkranService.Oge o = liste.get(n - 1);
+        final String eylem = m.group(1);
+        final String metin = m.group(3) == null ? "" : m.group(3).trim();
+        if (!eylem.equals("DOKUN") && (!o.kutu || metin.isEmpty())) {
+            soyle(h + ", bunu ekranda neye karşılık geldiğini anlayamadım.");
+            return;
+        }
+        final Runnable yap = new Runnable() {
+            @Override
+            public void run() {
+                EkranService e = EkranService.acik;
+                if (e == null) return;
+                Kumanda.Istek ist = eylem.equals("DOKUN") ? Kumanda.coz(n + " e dokun")
+                        : Kumanda.coz(n + " e " + metin + " yaz" + (eylem.equals("YAZGIT") ? " ve git" : ""));
+                if (ist != null) numaraIsle(ist, e);
+            }
+        };
+        boolean riskli = Komut.sade(o.ad).matches(".*(sil|kaldir|ode|satin|al\\b|gonder|paylas|onayla|delete|remove|pay|buy|send|purchase).*");
+        String tarif = eylem.equals("DOKUN") ? n + " numaralı \"" + o.ad + "\" öğesine dokunayım mı?"
+                : n + " numaralı kutuya \"" + metin + "\" yazayım" + (eylem.equals("YAZGIT") ? " ve göndereyim" : "") + " mı?";
+        if (ayar("ekranOnay", true) || riskli || eylem.equals("YAZGIT")) onaySor(tarif, yap);
+        else yap.run();
+    }
+
     private boolean kumandaIsle(String cumle) {
         EkranService e0 = EkranService.acik;
         // Az önce bir kutuya yazıldıysa "git / aç / ara / gönder" o kutunun gönder ikonuna basar
@@ -1441,7 +1607,9 @@ public class SahraService extends Service {
         boolean acar = i.tur == Kumanda.Tur.BASLAT || i.tur == Kumanda.Tur.KATEGORI || i.tur == Kumanda.Tur.KATEGORILER
                 || gezinme && i.soz.contains("afis");
         // Yazı kutusu ve düğme komutları kumanda modu açık olmasa da öndeki uygulamada çalışır
-        boolean icUygulama = i.tur == Kumanda.Tur.KUTU || i.tur == Kumanda.Tur.BAS || i.tur == Kumanda.Tur.YAZ_KUTU || i.tur == Kumanda.Tur.ARA;
+        boolean icUygulama = i.tur == Kumanda.Tur.KUTU || i.tur == Kumanda.Tur.BAS || i.tur == Kumanda.Tur.YAZ_KUTU || i.tur == Kumanda.Tur.ARA
+                || i.tur == Kumanda.Tur.NUM_AC || i.tur == Kumanda.Tur.NUM_KAPAT || i.tur == Kumanda.Tur.NUM_DOKUN || i.tur == Kumanda.Tur.NUM_YAZ
+                || i.tur == Kumanda.Tur.IZGARA_AC || i.tur == Kumanda.Tur.IZGARA_DOKUN;
         if (icUygulama && e != null && !baskaUygulamaOnde(e.hedefPaket())) return false;
         if (!odak && !acar && !icUygulama) return false;
         if (e == null) {
@@ -1518,6 +1686,45 @@ public class SahraService extends Service {
                 } else {
                     kumandaBildir((ileri ? "⏩ " : "⏪ ") + sn + " sn " + (ileri ? "ileri" : "geri") + " (video alanına dokunuldu)");
                 }
+                return true;
+            }
+            case NUM_AC:
+                if (Analiz.hassasPaket(e.hedefPaket())) {
+                    kumandaBildir("Bu uygulama bankacılık ya da güvenlikle ilgili olabilir; ekranı numaralamıyorum.");
+                    return true;
+                }
+                numaralariGoster();
+                return true;
+            case NUM_KAPAT:
+                izgaraKapat();
+                kumandaBildir("Numaraları kapattım.");
+                return true;
+            case NUM_DOKUN:
+            case NUM_YAZ:
+                numaraIsle(i, e);
+                return true;
+            case IZGARA_AC:
+                if (Analiz.hassasPaket(e.hedefPaket())) {
+                    kumandaBildir("Bu uygulama bankacılık ya da güvenlikle ilgili olabilir; ızgara açmıyorum.");
+                    return true;
+                }
+                if (izgara == null) izgara = new Izgara(this, pencereler);
+                izgara.koordinat();
+                numaraPaket = e.hedefPaket();
+                ana.removeCallbacks(izgaraBekci);
+                ana.postDelayed(izgaraBekci, 2000);
+                kumandaBildir("Izgara açık. Örneğin \"C4'e dokun\" deyin. Kapatmak için \"ızgarayı kapat\".");
+                return true;
+            case IZGARA_DOKUN: {
+                int sutun = i.ad.charAt(0) - 'A';
+                int satir = i.sayi - 1;
+                if (satir < 0 || satir >= Izgara.SATIR) {
+                    kumandaBildir("Satır 1 ile " + Izgara.SATIR + " arasında olmalı.");
+                    return true;
+                }
+                android.util.DisplayMetrics dm = ekran();
+                float[] mr = Izgara.merkez(sutun, satir, dm.widthPixels, dm.heightPixels);
+                kumandaBildir(e.noktayaDokun(mr[0], mr[1]) ? "👆 " + i.ad + " hücresine dokundum." : "Dokunamadım.");
                 return true;
             }
             case KUTU: {
@@ -1879,6 +2086,7 @@ public class SahraService extends Service {
                 cevap = "Konuştuklarımızı unuttum " + Ayar.hitap(this) + ".";
                 break;
             case BILINMIYOR:
+                if (toplanan == null && ekranAnla(k)) return;
                 if (toplanan == null && ayar("serbest", false) && Gemini.hazir(this) && cevrimici()) {
                     serbestAnla(k);
                     return;

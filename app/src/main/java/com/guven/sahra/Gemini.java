@@ -64,6 +64,15 @@ final class Gemini {
         return sor(c, soru, new ArrayList<String[]>());
     }
 
+    /** Ekrandaki numaralı öğeler ve söylenen cümleden tek bir eylem satırı ister. Ana iş parçacığında çağrılmaz. */
+    static String ekranKarari(Context c, String cumle, String liste) throws Hata {
+        String talimat = "Telefon ekranındaki numaralı öğelerin listesi ve kullanıcının söylediği cümle verilecek. "
+                + "Cümleye en uygun tek eylemi seç ve YALNIZCA şu biçimlerden birini tek satır yaz: "
+                + "DOKUN <numara> | YAZ <numara> <yazılacak metin> | YAZGIT <numara> <yazılacak metin> | YOK. "
+                + "Cümle ekranla ilgili değilse ya da emin değilsen YOK yaz. Açıklama, başka kelime ya da tırnak ekleme.";
+        return metinIste(c, talimat, new ArrayList<String[]>(), "Öğeler:\n" + liste + "\nCümle: " + cumle);
+    }
+
     /** Serbest cümleyi komuta çevirmeyi ister; komut yoksa boş döner. */
     static String komutOner(Context c, String cumle) throws Hata {
         return Serbest.ayikla(metinIste(c, Serbest.TALIMAT, new ArrayList<String[]>(), cumle));

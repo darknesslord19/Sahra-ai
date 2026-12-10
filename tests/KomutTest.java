@@ -348,6 +348,15 @@ public class KomutTest {
         kos(Kumanda.coz("gönder butonuna bas").tur == Kumanda.Tur.BAS && Kumanda.coz("sağ üst simgesine dokun").ad.equals("sag ust")
                 && Kumanda.coz("kutuya film sitesi yaz").tur == Kumanda.Tur.YAZ_KUTU && Kumanda.coz("kutuya film sitesi yaz").ad.equals("film sitesi")
                 && Kumanda.coz("google.com yaz ve git").sayi == 1 && Kumanda.coz("google.com yaz ve git").ad.equals("google.com"), "kutu ve düğme komutları");
+        kos(Kumanda.coz("ekranı numarala").tur == Kumanda.Tur.NUM_AC && Kumanda.coz("numaraları kapat").tur == Kumanda.Tur.NUM_KAPAT
+                && Kumanda.coz("ızgarayı aç").tur == Kumanda.Tur.IZGARA_AC, "ızgara komutları");
+        kos(Kumanda.coz("7'ye dokun").tur == Kumanda.Tur.NUM_DOKUN && Kumanda.coz("7'ye dokun").sayi == 7
+                && Kumanda.coz("yedi numaraya bas").sayi == 7 && Kumanda.coz("12 dokun").sayi == 12, "numaraya dokun");
+        Kumanda.Istek ny = Kumanda.coz("3'e film sitesi yaz ve git");
+        kos(ny != null && ny.tur == Kumanda.Tur.NUM_YAZ && ny.sayi == 3 && ny.ad.equals("film sitesi") && ny.gonder
+                && !Kumanda.coz("3'e film sitesi yaz").gonder && Kumanda.coz("kutuya film yaz").tur == Kumanda.Tur.YAZ_KUTU, "numaraya yaz");
+        Kumanda.Istek iz = Kumanda.coz("C4'e dokun");
+        kos(iz != null && iz.tur == Kumanda.Tur.IZGARA_DOKUN && iz.ad.equals("C4") && iz.sayi == 4, "koordinat dokun");
         kos(Kumanda.gonderSozu("git") && Kumanda.gonderSozu("Sahra aç") && Kumanda.gonderSozu("hadi gönder") && !Kumanda.gonderSozu("film aç")
                 && !Kumanda.gonderSozu("kaydır"), "gönderme sözü");
         kos(!Kumanda.adsizOlur(Kumanda.coz("geri")) && !Kumanda.adsizOlur(Kumanda.coz("ana ekran")) && !Kumanda.adsizOlur(Kumanda.coz("ara kedi"))

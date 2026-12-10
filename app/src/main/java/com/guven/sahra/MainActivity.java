@@ -888,6 +888,11 @@ public class MainActivity extends Activity {
         anahtar("Kumanda sözlerinde adımı arama", "Arkada dinle açıkken, kumanda modunda \"ilerle\", \"durdur\" gibi sözleri "
                 + "ad söylemeden alır. Filmdeki konuşma komut sanılırsa kapatın. Bazı telefonlarda dinleme videonun sesini kısabilir "
                 + "ya da bip sesi çıkarır. \"Adımı telefonda tanı\" açıksa yine adım gerekir.", "odakAdsiz", true);
+        soyleyin("Ekranı numarala", "7'ye dokun", "3'e film sitesi yaz ve git", "Numaraları kapat", "Izgarayı aç", "C4'e dokun");
+        anahtar("Ekranı yapay zekâyla anla", "Hiçbir kalıba uymayan bir söz söylerseniz, ekrandaki düğme adları (şifre alanları, yazılan içerik ve bankacılık uygulamaları hariç) "
+                + "ile söylediğiniz cümle Gemini'ye gönderilir; o da hangi öğeye ne yapılacağını seçer. İnternet ve Gemini anahtarı gerekir. "
+                + "Varsayılan kapalı.", "ekranZeka", false);
+        anahtar("Yapay zekânın seçtiğini önce sor", "Dokunmadan ya da yazmadan önce \"şunu yapayım mı?\" diye sorar. Silme, ödeme, gönderme gibi öğeler için kapalı olsa da sorar.", "ekranOnay", true);
     }
 
     private void profilKarti() {

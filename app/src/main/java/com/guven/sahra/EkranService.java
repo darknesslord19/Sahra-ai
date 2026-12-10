@@ -653,4 +653,71 @@ public class EkranService extends AccessibilityService {
         }
         return false;
     }
+
+    /** Numaralı ızgara için ekrandaki dokunulabilir ve yazılabilir öğe. */
+    static final class Oge {
+        Rect r = new Rect();
+        AccessibilityNodeInfo n;
+        String ad = "";
+        boolean kutu;
+    }
+
+    /** Öndeki uygulamanın dokunulabilir ve yazılabilir öğeleri, yukarıdan aşağıya. Şifre alanları alınmaz. */
+    List<Oge> ogeleriTara() {
+        List<AccessibilityNodeInfo> hepsi = new ArrayList<AccessibilityNodeInfo>();
+        topla(hedefKok(), hepsi, 0);
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        List<Oge> sonuc = new ArrayList<Oge>();
+        for (AccessibilityNodeInfo n : hepsi) {
+            boolean kutu = n.isEditable();
+            if (n.isPassword() || (!kutu && !etkilesimli(n))) continue;
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            if (r.isEmpty() || r.width() < 12 * m.density || r.height() < 12 * m.density) continue;
+            if (!kutu && (long) r.width() * r.height() > (long) m.widthPixels * m.heightPixels * 6 / 10) continue;
+            boolean tekrar = false;
+            for (Oge o : sonuc) {
+                if (o.r.equals(r)) {
+                    tekrar = true;
+                    break;
+                }
+            }
+            if (tekrar) continue;
+            Oge o = new Oge();
+            o.r = r;
+            o.n = n;
+            o.kutu = kutu;
+            StringBuilder ad = new StringBuilder(kutu ? "" : etiket(n));
+            if (!kutu && ad.length() == 0) altYazi(n, ad, 0);
+            String a = ad.toString();
+            if (kutu) {
+                a = Build.VERSION.SDK_INT >= 26 && n.getHintText() != null ? n.getHintText().toString() : "";
+                if (a.isEmpty() && n.getContentDescription() != null) a = n.getContentDescription().toString();
+                a = (a.isEmpty() ? "" : a + " ") + "yazı kutusu";
+            }
+            if (a.isEmpty()) a = Analiz.adVeId("", n.getViewIdResourceName());
+            if (a.isEmpty()) a = simgeAdi(n);
+            if (a.isEmpty()) a = "simge";
+            o.ad = a.length() > 28 ? a.substring(0, 28) : a;
+            sonuc.add(o);
+            if (sonuc.size() >= 60) break;
+        }
+        final int dilim = (int) (24 * m.density);
+        java.util.Collections.sort(sonuc, new java.util.Comparator<Oge>() {
+            @Override
+            public int compare(Oge a, Oge b) {
+                int x = a.r.top / dilim - b.r.top / dilim;
+                return x != 0 ? x : a.r.left - b.r.left;
+            }
+        });
+        return sonuc;
+    }
+
+    /** Ekrandaki bir noktaya dokunur. */
+    boolean noktayaDokun(float x, float y) {
+        Path yol = new Path();
+        yol.moveTo(x, y);
+        return dispatchGesture(new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(yol, 0, 60)).build(), null, null);
+    }
 }

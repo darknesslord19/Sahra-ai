@@ -12,7 +12,7 @@ public final class Kumanda {
     public enum Tur {
         BASLAT, CIK, ILERI, ONCEKI, ALT_SATIR, UST_SATIR, SEC, OYNAT, DURDUR, GERI,
         KAYDIR_ASAGI, KAYDIR_YUKARI, ILERI_SAR, GERI_SAR, SES_AC, SES_ARTIR, SES_AZALT, SES_KAPAT,
-        TAM_EKRAN, KATEGORILER, KATEGORI, ANA_EKRAN, ARA, KUTU, BAS, YAZ_KUTU
+        TAM_EKRAN, KATEGORILER, KATEGORI, ANA_EKRAN, ARA, KUTU, BAS, YAZ_KUTU, NUM_AC, NUM_KAPAT, NUM_DOKUN, NUM_YAZ, IZGARA_AC, IZGARA_DOKUN
     }
 
     public static final class Istek {
@@ -23,16 +23,23 @@ public final class Kumanda {
         public final String soz;
         /** ILERI_SAR / GERI_SAR için saniye; belirtilmediyse 0. */
         public final int sayi;
+        /** NUM_YAZ: yazdıktan sonra gönder ikonuna bas. */
+        public final boolean gonder;
 
         private Istek(Tur tur, String ad, String soz) {
             this(tur, ad, soz, 0);
         }
 
         private Istek(Tur tur, String ad, String soz, int sayi) {
+            this(tur, ad, soz, sayi, false);
+        }
+
+        private Istek(Tur tur, String ad, String soz, int sayi, boolean gonder) {
             this.tur = tur;
             this.ad = ad;
             this.soz = soz;
             this.sayi = sayi;
+            this.gonder = gonder;
         }
     }
 
@@ -103,6 +110,23 @@ public final class Kumanda {
             boolean ileri = (m.group(3) != null ? m.group(3) : m.group(6)).equals("ileri");
             if (sn > 0) return new Istek(ileri ? Tur.ILERI_SAR : Tur.GERI_SAR, "", s, sn);
         }
+        // Numaralı ızgara ve koordinat ızgarası
+        if (s.matches("(?:ekrani |butonlari |dugmeleri |her seyi )?numarala(?:ndir)?|numaralari goster|numara goster|numaralari ac|numarali mod")) return new Istek(Tur.NUM_AC, "", s);
+        if (s.matches("(?:numaralari|numara|izgarayi|izgara|koordinatlari) (?:kapat|gizle|kaldir)|numaralandirmayi (?:kapat|bitir)")) return new Istek(Tur.NUM_KAPAT, "", s);
+        if (s.matches("(?:koordinat )?izgara(?:yi)? (?:ac|goster)|koordinat izgarasi(?:ni)?(?: ac| goster)?|koordinatlari goster")) return new Istek(Tur.IZGARA_AC, "", s);
+        m = IZGARA_DOKUN.matcher(s);
+        if (m.find()) return new Istek(Tur.IZGARA_DOKUN, m.group(1).toUpperCase(java.util.Locale.ROOT) + m.group(2), s, Integer.parseInt(m.group(2)));
+        m = NUM_YAZ.matcher(s);
+        if (m.find()) {
+            int n = numara(m.group(1));
+            String o = orijinalKisim(ham, s, m.group(2));
+            if (n > 0 && !o.isEmpty()) return new Istek(Tur.NUM_YAZ, o, s, n, m.group(3) != null);
+        }
+        m = NUM_DOKUN.matcher(s);
+        if (m.find()) {
+            int n = numara(m.group(1));
+            if (n > 0) return new Istek(Tur.NUM_DOKUN, "", s, n);
+        }
         // Yazı kutusuna dokun, kutuya yaz (istenirse gönder), ikon/düğmeye bas
         if (s.matches(KUTU_SOZU)) return new Istek(Tur.KUTU, "", s);
         m = KUTUYA_YAZ.matcher(s);
@@ -126,6 +150,19 @@ public final class Kumanda {
             if (!orijinal.isEmpty()) return new Istek(Tur.ARA, orijinal, s);
         }
         return null;
+    }
+
+    private static final String NUM = "(\\d{1,2}|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|on bir|on iki|on uc|on dort|on bes|on alti|on yedi|on sekiz|on dokuz|yirmi)";
+    private static final Pattern NUM_DOKUN = Pattern.compile("^" + NUM + "\\W*(?:numara\\w*|[a-z]{1,6})?\\W*(?:ye |ya |e |a |ne |na )?(?:dokun|tikla|bas|ac|sec)$");
+    private static final Pattern NUM_YAZ = Pattern.compile("^" + NUM + "\\W*(?:numara\\w*|[a-z]{1,6})?\\W*(?:kutusuna |kutuya |alana |yere )?(.{1,200}?) yaz(?: ve (git|gonder|ara|enter))?$");
+    private static final Pattern IZGARA_DOKUN = Pattern.compile("^([a-f])\\W*(\\d{1,2})\\W*(?:ye |ya |e |a )?(?:dokun|tikla|bas)$");
+
+    static int numara(String t) {
+        if (t == null) return 0;
+        if (t.matches("\\d{1,2}")) return Integer.parseInt(t);
+        String[] a = {"bir", "iki", "uc", "dort", "bes", "alti", "yedi", "sekiz", "dokuz", "on", "on bir", "on iki", "on uc", "on dort", "on bes", "on alti", "on yedi", "on sekiz", "on dokuz", "yirmi"};
+        for (int i = 0; i < a.length; i++) if (a[i].equals(t)) return i + 1;
+        return 0;
     }
 
     private static final String KUTU_SOZU = "(?:(?:yazi|metin|adres|arama|url|link|giris|mesaj)? ?(?:kutusuna|kutusu|cubuguna|cubugu|alanina|alani|satirina|satiri)|kutuya|yaziya) (?:dokun|tikla|bas|gir|odaklan|sec)|(?:adres|url|link|metin|yazi) gir|yazmaya basla";
