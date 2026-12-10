@@ -12,7 +12,7 @@ public final class Kumanda {
     public enum Tur {
         BASLAT, CIK, ILERI, ONCEKI, ALT_SATIR, UST_SATIR, SEC, OYNAT, DURDUR, GERI,
         KAYDIR_ASAGI, KAYDIR_YUKARI, ILERI_SAR, GERI_SAR, SES_AC, SES_ARTIR, SES_AZALT, SES_KAPAT,
-        TAM_EKRAN, KATEGORILER, KATEGORI, ANA_EKRAN, ARA
+        TAM_EKRAN, KATEGORILER, KATEGORI, ANA_EKRAN, ARA, KUTU, BAS, YAZ_KUTU
     }
 
     public static final class Istek {
@@ -89,6 +89,20 @@ public final class Kumanda {
             boolean ileri = (m.group(3) != null ? m.group(3) : m.group(6)).equals("ileri");
             if (sn > 0) return new Istek(ileri ? Tur.ILERI_SAR : Tur.GERI_SAR, "", s, sn);
         }
+        // Yazı kutusuna dokun, kutuya yaz (istenirse gönder), ikon/düğmeye bas
+        if (s.matches(KUTU_SOZU)) return new Istek(Tur.KUTU, "", s);
+        m = KUTUYA_YAZ.matcher(s);
+        if (m.find()) {
+            String o = orijinalKisim(ham, s, m.group(1));
+            if (!o.isEmpty()) return new Istek(Tur.YAZ_KUTU, o, s, 0);
+        }
+        m = YAZ_GONDER.matcher(s);
+        if (m.find()) {
+            String o = orijinalKisim(ham, s, m.group(1));
+            if (!o.isEmpty()) return new Istek(Tur.YAZ_KUTU, o, s, 1);
+        }
+        m = BAS.matcher(s);
+        if (m.find()) return new Istek(Tur.BAS, m.group(1).trim(), s);
         // Uygulamanın içinde arama: "ara kedi videolari", "arama kutusuna kedi yaz", "kedi diye ara"
         m = ARAMA.matcher(s);
         if (m.find()) {
@@ -99,6 +113,11 @@ public final class Kumanda {
         }
         return null;
     }
+
+    private static final String KUTU_SOZU = "(?:(?:yazi|metin|adres|arama|url|link|giris|mesaj)? ?(?:kutusuna|kutusu|cubuguna|cubugu|alanina|alani|satirina|satiri)|kutuya|yaziya) (?:dokun|tikla|bas|gir|odaklan|sec)|(?:adres|url|link|metin|yazi) gir|yazmaya basla";
+    private static final Pattern KUTUYA_YAZ = Pattern.compile("^(?:(?:yazi |metin |adres )?kutuya|adrese|adres cubuguna|alana|yazi kutusuna|metin kutusuna) (.{1,200}?) yaz$");
+    private static final Pattern YAZ_GONDER = Pattern.compile("^(.{1,200}?) yaz(?:ip| ve) (?:gonder|git|ara|enter(?:a bas)?|gonderi)$");
+    private static final Pattern BAS = Pattern.compile("^(.{2,40}?) (?:butonuna|dugmesine|ikonuna|simgesine|tusuna|butonu|dugmesi|ikonu|simgesi|tusu) (?:bas|dokun|tikla)$");
 
     private static final String SAYI = "(\\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|on bes|yirmi|otuz|kirk|kirk bes|elli|altmis)";
     private static final Pattern SAR = Pattern.compile("^(?:" + SAYI + " (saniye|sn|dakika|dk) (ileri|geri)(?: sar| al| git)?|(?:(?:" + SAYI + " (saniye|sn|dakika|dk)) )?(ileri|geri) (?:sar|al))$");

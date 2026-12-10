@@ -70,7 +70,13 @@ public class EkranService extends AccessibilityService {
 
     boolean yaz(String metin) {
         AccessibilityNodeInfo n = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-        if (n == null || !n.isEditable() || n.isPassword()) return false;
+        if (n == null || !n.isEditable() || n.isPassword()) {
+            // Odakta kutu yoksa ekrandaki en uygun kutuya odaklanılır
+            n = kutuSec(true);
+            if (n == null) return false;
+            n.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+            n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
         Bundle b = new Bundle();
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, metin);
         return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
@@ -407,10 +413,21 @@ public class EkranService extends AccessibilityService {
         return k == null ? "" : k.replaceFirst("^.*:id/", "").toLowerCase(java.util.Locale.ROOT);
     }
 
+    private boolean urlDahil;
+
     private AccessibilityNodeInfo aramaKutusu() {
+        return kutuSec(false);
+    }
+
+    /** Odaktaki kutu; yoksa arama gibi görünen, o da yoksa en üstteki görünür kutu. urlDahil: tarayıcı adres çubuğu da sayılır. */
+    AccessibilityNodeInfo kutuSec(boolean urlle) {
         AccessibilityNodeInfo kok = hedefKok();
+        urlDahil = urlle;
         List<AccessibilityNodeInfo> l = new ArrayList<AccessibilityNodeInfo>();
         kutuBul(kok, l, 0, new int[]{0});
+        for (AccessibilityNodeInfo n : l) {
+            if (n.isFocused()) return n;
+        }
         AccessibilityNodeInfo ilk = null;
         for (AccessibilityNodeInfo n : l) {
             String ipucu = Build.VERSION.SDK_INT >= 26 ? String.valueOf(n.getHintText()) : "";
@@ -423,7 +440,7 @@ public class EkranService extends AccessibilityService {
     private void kutuBul(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> l, int derinlik, int[] sayac) {
         if (n == null || derinlik > 90 || sayac[0]++ > 4000) return;
         if (n.isEditable() && n.isVisibleToUser() && !n.isPassword()
-                && !String.valueOf(n.getViewIdResourceName()).startsWith("com.android.chrome:id/url_bar")) l.add(n);
+                && (urlDahil || !String.valueOf(n.getViewIdResourceName()).startsWith("com.android.chrome:id/url_bar"))) l.add(n);
         for (int i = 0; i < n.getChildCount(); i++) kutuBul(n.getChild(i), l, derinlik + 1, sayac);
     }
 
@@ -469,6 +486,11 @@ public class EkranService extends AccessibilityService {
         }, 900);
     }
 
+    /** Verilen kutuya yazıp gönderir (kutu önceden bulunmuş olmalı). */
+    void kutuyaYaz(AccessibilityNodeInfo kutu, String metin, Sonuc sonuc) {
+        yazVeGonder(kutu, metin, sonuc, new android.os.Handler(android.os.Looper.getMainLooper()));
+    }
+
     private void yazVeGonder(final AccessibilityNodeInfo kutu, final String sorgu, final Sonuc sonuc, final android.os.Handler h) {
         kutu.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
         kutu.performAction(AccessibilityNodeInfo.ACTION_CLICK);
@@ -491,6 +513,7 @@ public class EkranService extends AccessibilityService {
                             AccessibilityNodeInfo d = aramaDugmesi(true);
                             if (d != null) gitti = dokun(d);
                         }
+                        if (!gitti) gitti = gonderIkonu(kutu);
                         sonuc.bitti(gitti ? "" : "Yazdım ama arama tuşuna basamadım; klavyedeki ara tuşuna basın.");
                     }
                 }, 500);
@@ -536,5 +559,61 @@ public class EkranService extends AccessibilityService {
             if (r != null) return r;
         }
         return null;
+    }
+
+    /** Alanın yanındaki gönder/git/ara ikonuna basar: önce adlı düğme, sonra klavye tuşu, sonra aynı satırda sağdaki ikon. */
+    boolean gonderIkonu(AccessibilityNodeInfo kutu) {
+        AccessibilityNodeInfo d = aramaDugmesi(true);
+        if (d != null && dokun(d)) return true;
+        if (kutu == null) kutu = kutuSec(true);
+        if (kutu == null) return false;
+        if (Build.VERSION.SDK_INT >= 30
+                && kutu.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId())) return true;
+        Rect k = new Rect();
+        kutu.getBoundsInScreen(k);
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        List<AccessibilityNodeInfo> hepsi = new ArrayList<AccessibilityNodeInfo>();
+        topla(hedefKok(), hepsi, 0);
+        AccessibilityNodeInfo en = null;
+        int enMesafe = Integer.MAX_VALUE;
+        for (AccessibilityNodeInfo n : hepsi) {
+            if (n == kutu || n.isEditable() || !etkilesimli(n)) continue;
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            if (r.isEmpty() || r.width() > m.widthPixels / 3) continue;
+            // aynı satırda ve kutunun sağında (kutuya biraz taşabilir)
+            boolean satir = r.centerY() >= k.top - k.height() / 2 && r.centerY() <= k.bottom + k.height() / 2;
+            if (!satir || r.centerX() < k.right - (int) (24 * m.density)) continue;
+            int mesafe = r.left - k.right;
+            if (Math.abs(mesafe) < enMesafe) {
+                enMesafe = Math.abs(mesafe);
+                en = n;
+            }
+        }
+        return en != null && dokun(en);
+    }
+
+    /** "Gönder", "git", "ok" gibi sözlerle ya da "sağ üst" gibi yerle simge düğmesine basar. Bulamazsa false. */
+    boolean dugmeyeBas(String ad) {
+        String a = Komut.sade(ad).trim();
+        if (a.matches("(?:gonder|git|ok|ara|arama|enter|tamam|ileri|go|search|send|sagdaki|yandaki|sagdaki ok|saga)")) {
+            if (a.matches("gonder|send") && tikla("Gönder", true)) return true;
+            return gonderIkonu(kutuSec(true));
+        }
+        if (tikla(ad, false)) return true;
+        // yerle: "sağ üst", "sol alt", "orta"
+        boolean sag = a.contains("sag"), sol = a.contains("sol"), ust = a.contains("ust"), alt = a.contains("alt") && !a.contains("alta");
+        if (sag || sol || ust || alt || a.contains("orta")) {
+            String yatay = sag ? "sağ" : sol ? "sol" : "orta";
+            String dikey = ust ? "üst" : alt ? "alt" : "orta";
+            String aranan = "simge " + (yatay.equals("orta") && dikey.equals("orta") ? "orta" : yatay + " " + dikey);
+            List<AccessibilityNodeInfo> hepsi = new ArrayList<AccessibilityNodeInfo>();
+            topla(hedefKok(), hepsi, 0);
+            for (AccessibilityNodeInfo n : hepsi) {
+                if (n.isEditable() || !etkilesimli(n) || !etiket(n).isEmpty()) continue;
+                if (simgeAdi(n).equals(aranan) && dokun(n)) return true;
+            }
+        }
+        return false;
     }
 }

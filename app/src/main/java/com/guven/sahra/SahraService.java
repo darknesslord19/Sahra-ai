@@ -1425,7 +1425,10 @@ public class SahraService extends Service {
         // İçinde "afiş" geçen gezinme sözü ya da "kumanda modu" demek modu kendiliğinden açar
         boolean acar = i.tur == Kumanda.Tur.BASLAT || i.tur == Kumanda.Tur.KATEGORI || i.tur == Kumanda.Tur.KATEGORILER
                 || gezinme && i.soz.contains("afis");
-        if (!odak && !acar) return false;
+        // Yazı kutusu ve düğme komutları kumanda modu açık olmasa da öndeki uygulamada çalışır
+        boolean icUygulama = i.tur == Kumanda.Tur.KUTU || i.tur == Kumanda.Tur.BAS || i.tur == Kumanda.Tur.YAZ_KUTU || i.tur == Kumanda.Tur.ARA;
+        if (icUygulama && e != null && !baskaUygulamaOnde(e.hedefPaket())) return false;
+        if (!odak && !acar && !icUygulama) return false;
         if (e == null) {
             if (i.tur != Kumanda.Tur.BASLAT) return false;
             soyle(Ayar.hitap(this) + ", kumanda modu için Sahra uygulamasından ekran kontrolü iznini açın.");
@@ -1502,6 +1505,40 @@ public class SahraService extends Service {
                 }
                 return true;
             }
+            case KUTU: {
+                android.view.accessibility.AccessibilityNodeInfo kutu = e.kutuSec(true);
+                if (kutu == null) {
+                    kumandaBildir("Ekranda yazı kutusu göremedim.");
+                } else {
+                    kutu.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS);
+                    kutu.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+                    kumandaBildir("⌨ Kutuya dokundum. Söyleyin: \"... yaz\", sonra \"gönder\".");
+                }
+                return true;
+            }
+            case YAZ_KUTU: {
+                final boolean gonder = i.sayi == 1;
+                android.view.accessibility.AccessibilityNodeInfo kutu = e.kutuSec(true);
+                if (kutu == null) {
+                    kumandaBildir("Ekranda yazı kutusu göremedim.");
+                } else if (gonder) {
+                    kumandaBildir("⌨ Yazıp gönderiyorum…");
+                    e.kutuyaYaz(kutu, i.ad, new EkranService.Sonuc() {
+                        @Override
+                        public void bitti(String mesaj) {
+                            if (!mesaj.isEmpty()) kumandaBildir(mesaj);
+                        }
+                    });
+                } else {
+                    kutu.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS);
+                    kutu.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+                    kumandaBildir(e.doldur(kutu, i.ad) ? "⌨ Yazdım. Göndermek için \"gönder\" deyin." : "Kutuya yazamadım.");
+                }
+                return true;
+            }
+            case BAS:
+                kumandaBildir(e.dugmeyeBas(i.ad) ? "👆 \"" + i.ad + "\" düğmesine bastım." : "\"" + i.ad + "\" düğmesini bulamadım. \"Bu ekranı analiz et\" deyin, ne var söyleyeyim.");
+                return true;
             case ARA:
                 kumandaBildir("🔎 \"" + i.ad + "\" aranıyor…");
                 e.icindeAra(i.ad, new EkranService.Sonuc() {

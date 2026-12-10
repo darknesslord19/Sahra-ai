@@ -132,7 +132,7 @@ final class Yurutucu {
             case YAZ:
                 return e.yaz(k.metin) ? tamam + "Yazdım. Göndermem için gönder deyin." : h + ", önce yazı kutusuna dokunun.";
             case GONDER:
-                return e.tikla("Gönder", true) || e.tikla("Send", true) ? tamam + "Gönderdim." : h + ", gönder düğmesini bulamadım.";
+                return e.tikla("Gönder", true) || e.tikla("Send", true) || e.gonderIkonu(null) ? tamam + "Gönderdim." : h + ", gönder düğmesini bulamadım.";
             case EKRAN_OKU: {
                 String yazi = e.oku();
                 return yazi.isEmpty() ? h + ", ekranda okunacak yazı bulamadım." : yazi;
