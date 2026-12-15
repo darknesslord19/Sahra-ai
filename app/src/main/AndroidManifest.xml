@@ -37,6 +37,7 @@
 
     <application
         android:allowBackup="false"
+        android:networkSecurityConfig="@xml/ag_guvenligi"
         android:icon="@drawable/ikon"
         android:label="Sahra"
         android:theme="@android:style/Theme.Material.NoActionBar">

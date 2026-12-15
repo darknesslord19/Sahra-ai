@@ -1,5 +1,6 @@
 import com.guven.sahra.Ritim;
 import com.guven.sahra.Anlama;
+import com.guven.sahra.YerelAdres;
 import com.guven.sahra.Muzik;
 import com.guven.sahra.Analiz;
 import com.guven.sahra.Kumanda;
@@ -361,6 +362,12 @@ public class KomutTest {
                 && !Kumanda.coz("3'e film sitesi yaz").gonder && Kumanda.coz("kutuya film yaz").tur == Kumanda.Tur.YAZ_KUTU, "numaraya yaz");
         Kumanda.Istek iz = Kumanda.coz("C4'e dokun");
         kos(iz != null && iz.tur == Kumanda.Tur.IZGARA_DOKUN && iz.ad.equals("C4") && iz.sayi == 4, "koordinat dokun");
+        kos("http://127.0.0.1:8765".equals(YerelAdres.duzelt("127.0.0.1:8765")) && "http://127.0.0.1:9000".equals(YerelAdres.duzelt("9000"))
+                && "http://localhost:8765".equals(YerelAdres.duzelt(" http://LocalHost:8765/ ")) && "http://127.0.0.1:8765".equals(YerelAdres.duzelt("localhost".replace("localhost", "127.0.0.1"))),
+                "yerel adres düzeltme");
+        kos(YerelAdres.duzelt("http://192.168.1.5:8765") == null && YerelAdres.duzelt("https://evil.com") == null && YerelAdres.duzelt("127.0.0.1.evil.com:8765") == null
+                && YerelAdres.duzelt("127.0.0.1:80") == null && YerelAdres.duzelt("127.0.0.1:99999") == null && YerelAdres.duzelt("") == null && YerelAdres.duzelt(null) == null
+                && YerelAdres.duzelt("http://127.0.0.1:8765/konus") == null, "yerel adres dış adresleri reddeder");
         kos("ekrani numarala".equals(Anlama.duzelt("ekranın numarala")) && "ekrani numarala".equals(Anlama.duzelt("ekran numarala"))
                 && "kumanda modu".equals(Anlama.duzelt("kumanda modo")) && "bu ekrani analiz et".equals(Anlama.duzelt("bu ekranı analizet"))
                 && Anlama.duzelt("ekranı numarala") == null && Anlama.duzelt("bugün hava nasıl olacak acaba") == null

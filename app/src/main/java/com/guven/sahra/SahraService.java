@@ -654,7 +654,7 @@ public class SahraService extends Service {
         if (NET_SES_DENE.equals(eylem)) {
             netEngel = 0;
             duyulan = "";
-            acikSoyle("Merhaba " + Ayar.hitap(this) + ", bu çevrimiçi sesim. Nasıl buldunuz?", true);
+            acikSoyle("Merhaba " + Ayar.hitap(this) + ", şimdi bu sesle konuşuyorum. Nasıl buldunuz?", true);
         }
         if (intent != null && intent.hasExtra(EFEKT_DENE)) efektOynat(intent.getStringExtra(EFEKT_DENE));
         if (SES_DENE.equals(eylem)) soyle("Merhaba " + Ayar.hitap(this) + ", sesim şimdi böyle. Nasıl buldunuz?");
@@ -3287,7 +3287,8 @@ public class SahraService extends Service {
     }
 
     private void seslendir(final String metin) {
-        if (netUygun && !yerelSes && ayar("sesNet", false) && Gemini.hazir(this) && cevrimici()
+        final boolean sunucu = !yerelSes && YerelSes.acik(this) && System.currentTimeMillis() > netEngel && metin.length() <= 1500;
+        if (sunucu || netUygun && !yerelSes && ayar("sesNet", false) && Gemini.hazir(this) && cevrimici()
                 && System.currentTimeMillis() > netEngel && metin.length() <= 700) {
             konusma.stop();
             netSes.soyle(metin, new CevrimiciSes.Sonuc() {
@@ -3301,7 +3302,7 @@ public class SahraService extends Service {
                     // Bir süre telefon sesi kullanılır; kota boşuna zorlanmaz
                     netEngel = System.currentTimeMillis() + 5 * 60000;
                     netUygun = false;
-                    goster("Çevrimiçi ses kullanılamadı: " + neden);
+                    goster((sunucu ? "Yerel ses sunucusu kullanılamadı: " : "Çevrimiçi ses kullanılamadı: ") + neden);
                     if (ayar("sesYedek", true)) {
                         yerelSeslendir(metin);
                     } else {

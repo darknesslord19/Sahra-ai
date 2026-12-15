@@ -197,6 +197,9 @@ public class MainActivity extends Activity {
         l.add(new Bolum("Anlama ve ses", "Doğal çevrimiçi ses", durumu("sesNet", false), R.drawable.ik_mikrofon, new Runnable() {
             @Override public void run() { netSesKarti(); }
         }));
+        l.add(new Bolum("Anlama ve ses", "Yerel ses sunucusu (Termux)", durumu("sesYerel", false), R.drawable.ik_hoparlor, new Runnable() {
+            @Override public void run() { yerelSesKarti(); }
+        }));
         l.add(new Bolum("Yetenekler", "Hafıza ve profil", Profil.hepsi(this).size() + " öğretilen söz", R.drawable.ik_yildiz, new Runnable() {
             @Override public void run() { profilKarti(); }
         }));
@@ -597,6 +600,88 @@ public class MainActivity extends Activity {
         }), 12, 46);
         ekle(kart, dugme("Çevrimiçi sesi dene", true, sesIstegi(SahraService.NET_SES_DENE)), 8, 46);
         dikkat("Okunan metin Google'a gider. Ses isteklerinin ücretsiz sınırı ya da ücreti olabilir; Google'ın güncel fiyat sayfasına bakın. Cevap telefon sesinden daha geç başlar. Gerçek anahtarla henüz denenmedi.");
+    }
+
+    private void yerelSesKarti() {
+        aciklama("Seslen-TTS modelini Termux'ta çalıştırıp Sahra'ya ses verir. Metin telefondan çıkmaz, internet gerekmez. Açıksa tüm konuşmalar bu sesle yapılır; sunucu kapalıysa telefon sesine dönülür.");
+        anahtar("Yerel ses sunucusu", "Çevrimiçi sesten ve telefon sesinden önce denenir", "sesYerel", false);
+        anahtar("Olmazsa telefon sesine dön", "Sunucu kapalı ya da yavaşsa", "sesYedek", true);
+        ekle(kart, metin("Sunucu adresi (yalnızca bu telefon)", 13, SOLUK), 12, -2);
+        EditText e = kutu(YerelAdres.VARSAYILAN, Ayar.al(this).getString("yerelAdres", YerelAdres.VARSAYILAN));
+        izle(e, new Yazildi() {
+            @Override
+            public void oldu(String s) {
+                String a = YerelAdres.duzelt(s);
+                if (a != null) Ayar.al(MainActivity.this).edit().putString("yerelAdres", a).apply();
+            }
+        });
+        ekle(kart, e, 6, 48);
+        aciklama("Yalnızca 127.0.0.1 ya da localhost kabul edilir, port 1024 ve üstü olmalıdır. Geçersiz adres kaydedilmez.");
+        ekle(kart, dugme("Ses:  " + YerelSes.ses(this), false, new Runnable() {
+            @Override
+            public void run() {
+                yerelSesSec();
+            }
+        }), 12, 46);
+        ekle(kart, dugme("Sunucuyu yokla", false, new Runnable() {
+            @Override
+            public void run() {
+                yerelYokla(false);
+            }
+        }), 8, 46);
+        ekle(kart, dugme("Yerel sesi dene", true, sesIstegi(SahraService.NET_SES_DENE)), 8, 46);
+        ekle(kart, metin("Termux kurulumu", 13, VURGU), 14, -2);
+        aciklama("1) Termux'u F-Droid'den kurun.  2) Sahra deposundaki araclar/seslen-sunucu klasöründeki kur.sh ve sahra_seslen.py dosyalarını Termux'a alın.  3) sh kur.sh  4) sh baslat.sh  — ilk çalıştırmada yaklaşık 330 MB model iner, Wi-Fi kullanın. Termux'u pil optimizasyonundan çıkarın, yoksa Android kapatabilir.");
+        dikkat("Bu sesler yapay zekâ ile üretilir; dinleyenlere söylemeden gerçek kişi gibi kullanmayın. Seslen-TTS: kod MIT, model ve sesler CC BY-SA 4.0 (seslen-tr/seslen-tts). Gerçek modelle henüz denenmedi.");
+    }
+
+    private void yerelYokla(final boolean sesSec) {
+        new Thread() {
+            @Override
+            public void run() {
+                final String[] motor = new String[1];
+                String hata = "";
+                List<String> sesler = null;
+                try {
+                    sesler = YerelSes.yokla(MainActivity.this, motor);
+                } catch (Gemini.Hata e) {
+                    hata = e.getMessage();
+                }
+                final String h = hata;
+                final List<String> liste = sesler;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (liste == null) {
+                            if (sesSec) yerelSesPenceresi(java.util.Arrays.asList(YerelSes.SESLER));
+                            else uyar(h);
+                        } else if (sesSec) {
+                            yerelSesPenceresi(liste);
+                        } else {
+                            uyar("Sunucu çalışıyor (" + motor[0] + "). " + liste.size() + " ses var: " + android.text.TextUtils.join(", ", liste)
+                                    + ("sahte".equals(motor[0]) ? "\nDikkat: sahte motor, gerçek model yüklü değil." : ""));
+                        }
+                    }
+                });
+            }
+        }.start();
+    }
+
+    private void yerelSesSec() {
+        yerelYokla(true);
+    }
+
+    private void yerelSesPenceresi(List<String> sesler) {
+        final String[] liste = sesler.toArray(new String[0]);
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Ses seçin")
+                .setItems(liste, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int i) {
+                        Ayar.al(MainActivity.this).edit().putString("yerelSes", liste[i]).apply();
+                        ciz();
+                    }
+                }).show();
     }
 
     private void alarmKarti() {

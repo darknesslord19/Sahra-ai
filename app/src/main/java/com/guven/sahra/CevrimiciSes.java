@@ -43,7 +43,7 @@ final class CevrimiciSes {
             @Override
             public void run() {
                 try {
-                    final byte[] wav = Gemini.seslendir(c, metin, ses);
+                    final byte[] wav = YerelSes.acik(c) ? YerelSes.seslendir(c, metin) : Gemini.seslendir(c, metin, ses);
                     ana.post(new Runnable() {
                         @Override
                         public void run() {
