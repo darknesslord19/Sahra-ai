@@ -631,7 +631,7 @@ public class MainActivity extends Activity {
         }), 8, 46);
         ekle(kart, dugme("Yerel sesi dene", true, sesIstegi(SahraService.NET_SES_DENE)), 8, 46);
         ekle(kart, metin("Termux kurulumu", 13, VURGU), 14, -2);
-        aciklama("1) Termux'u F-Droid'den kurun.  2) Sahra deposundaki araclar/seslen-sunucu klasöründeki kur.sh ve sahra_seslen.py dosyalarını Termux'a alın.  3) sh kur.sh  4) sh baslat.sh  — ilk çalıştırmada yaklaşık 330 MB model iner, Wi-Fi kullanın. Termux'u pil optimizasyonundan çıkarın, yoksa Android kapatabilir.");
+        aciklama("1) Termux'u F-Droid'den kurun.  2) sahra-ses-kur.sh dosyasını İndirilenler klasörüne koyun.  3) Termux'ta bir kez: termux-setup-storage (izin verin).  4) sh ~/storage/downloads/sahra-ses-kur.sh  5) Her seferinde sunucuyu açmak için: sahra-ses  — ilk çalıştırmada yaklaşık 330 MB model iner, Wi-Fi kullanın. Termux'u pil optimizasyonundan çıkarın, yoksa Android kapatabilir.");
         dikkat("Bu sesler yapay zekâ ile üretilir; dinleyenlere söylemeden gerçek kişi gibi kullanmayın. Seslen-TTS: kod MIT, model ve sesler CC BY-SA 4.0 (seslen-tr/seslen-tts). Gerçek modelle henüz denenmedi.");
     }
 

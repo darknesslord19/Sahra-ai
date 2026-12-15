@@ -112,7 +112,7 @@ Ayar ekranında her satır alttan açılan bir panel getirir.
 - Arka planda kalma yardımı
 - Sabah özeti, seçili uygulamaların bildirimleri, sesli not, çeviri, araba modu
 - İsteğe bağlı: serbest cümle anlama, sohbet hafızası, çevrimiçi ses (Gemini)
-- İsteğe bağlı: yerel ses sunucusu (Termux + Seslen-TTS, `araclar/seslen-sunucu/`): metin telefondan çıkmaz, yalnızca 127.0.0.1 kabul edilir, kapalıysa telefon sesine döner. Gerçek modelle henüz denenmedi; sesler yapay zekâ üretimidir (kod MIT, model CC BY-SA 4.0).
+- İsteğe bağlı: yerel ses sunucusu (Termux + Seslen-TTS, `araclar/seslen-sunucu/`; tek dosyalık kurulum: `sahra-ses-kur.sh`, `python3 araclar/seslen-sunucu/paketle.py` ile üretilir): metin telefondan çıkmaz, yalnızca 127.0.0.1 kabul edilir, kapalıysa telefon sesine döner. Gerçek modelle henüz denenmedi; sesler yapay zekâ üretimidir (kod MIT, model CC BY-SA 4.0).
 - Deneysel: "Sahra" adını telefonda tanıma. Vosk kitaplığı ve vosk-model-small-tr-0.3 modeli (Apache 2.0); model uygulama içinden indirilir.
 
 İkonlar `araclar/ikonlar.py` ile üretilir.
